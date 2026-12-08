@@ -41,24 +41,33 @@ export function ShoppingList({ list }: { list: ShoppingListData }) {
     mutationFn: useConvexAction(api.ingredients.quickCreate),
   });
   const { mutateAsync: toggleChecked } = useMutation({
-    mutationFn: useConvexMutation(api.shoppingListItems.toggleChecked).withOptimisticUpdate((localStore, args) => {
+    mutationFn: useConvexMutation(api.shoppingListItems.toggleChecked).withOptimisticUpdate((localStore, { id }) => {
       const currentList = localStore.getQuery(api.shoppingLists.get, {});
-      const currentItem = currentList?.items?.find((item) => item._id === args.id);
-      if (currentItem) {
-        currentItem.checked = !currentItem.checked;
-        currentItem.skipped = false;
-      }
-      localStore.setQuery(api.shoppingLists.get, {}, currentList);
+      if (!currentList) return;
+      localStore.setQuery(
+        api.shoppingLists.get,
+        {},
+        {
+          ...currentList,
+          items: currentList.items.map((item) =>
+            item._id === id ? { ...item, checked: !item.checked, skipped: false } : item,
+          ),
+        },
+      );
     }),
   });
   const { mutateAsync: toggleSkipped } = useMutation({
-    mutationFn: useConvexMutation(api.shoppingListItems.toggleSkipped).withOptimisticUpdate((localStore, args) => {
+    mutationFn: useConvexMutation(api.shoppingListItems.toggleSkipped).withOptimisticUpdate((localStore, { id }) => {
       const currentList = localStore.getQuery(api.shoppingLists.get, {});
-      const currentItem = currentList?.items?.find((item) => item._id === args.id);
-      if (currentItem) {
-        currentItem.skipped = !currentItem.skipped;
-      }
-      localStore.setQuery(api.shoppingLists.get, {}, currentList);
+      if (!currentList) return;
+      localStore.setQuery(
+        api.shoppingLists.get,
+        {},
+        {
+          ...currentList,
+          items: currentList.items.map((item) => (item._id === id ? { ...item, skipped: !item.skipped } : item)),
+        },
+      );
     }),
   });
   const { mutateAsync: removeItem } = useMutation({
