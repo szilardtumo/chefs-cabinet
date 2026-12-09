@@ -2,9 +2,8 @@ import { api } from '@convex/_generated/api';
 import { useConvexMutation } from '@convex-dev/react-query';
 import { useMutation } from '@tanstack/react-query';
 import type { FunctionReturnType } from 'convex/server';
-import { Copy, EllipsisVertical, Pencil } from 'lucide-react';
+import { EllipsisVertical, Pencil } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { NameDialog } from '@/components/name-dialog';
 import { JoinQuestions } from '@/components/scope';
@@ -17,11 +16,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { UserAvatar } from '@/components/user-avatar';
-import { formatDate } from '@/lib/format';
 import { toastError } from '@/lib/toast';
+import { InviteLink } from './invite-link';
 
 type Household = NonNullable<FunctionReturnType<typeof api.households.get>>;
 type Member = Household['members'][number];
@@ -56,8 +54,6 @@ export function HouseholdCard({ household }: { household: Household }) {
     onError: toastError,
   });
   const { mutate: leave } = useMutation({ mutationFn: useConvexMutation(api.households.leave), onError: toastError });
-
-  const inviteUrl = household.invite && `${window.location.origin}/invite/${household.invite.token}`;
 
   return (
     <Card>
@@ -113,51 +109,20 @@ export function HouseholdCard({ household }: { household: Household }) {
         {household.isOwner && (
           <div className="space-y-2">
             <p className="text-sm font-medium">Invite someone</p>
-            {isAlone && !inviteUrl && (
+            {isAlone && !household.invite && (
               <>
                 <p className="text-sm text-muted-foreground">What the new member can see from the start:</p>
                 <JoinQuestions value={answers} onChange={setAnswers} />
               </>
             )}
-            {inviteUrl ? (
-              <>
-                <InputGroup>
-                  <InputGroupInput
-                    readOnly
-                    value={inviteUrl}
-                    onFocus={(e) => e.target.select()}
-                    aria-label="Invite link"
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                      size="icon-xs"
-                      aria-label="Copy link"
-                      onClick={() =>
-                        navigator.clipboard.writeText(inviteUrl).then(() => toast.success('Link copied'), toastError)
-                      }
-                    >
-                      <Copy />
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                </InputGroup>
-                <p className="text-sm text-muted-foreground">
-                  Works once, until {formatDate(household.invite?.expiresAt, { month: 'short' })}. Whoever opens it
-                  joins your household, so send it only to someone you cook with.
-                </p>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" disabled={isCreating} onClick={() => createInvite(answers)}>
-                    New link
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => cancelInvite({})}>
-                    Cancel link
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <Button variant="outline" disabled={isCreating} onClick={() => createInvite(answers)}>
-                Create invite link
-              </Button>
-            )}
+            <InviteLink
+              path="/invite"
+              invite={household.invite}
+              warning="Whoever opens it joins your household, so send it only to someone you cook with."
+              isCreating={isCreating}
+              onCreate={() => createInvite(answers)}
+              onCancel={() => cancelInvite({})}
+            />
           </div>
         )}
 

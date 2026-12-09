@@ -20,6 +20,7 @@ export const editionFields = omit(schema.tables.books.validator.fields, [
   'rating',
   'notes',
   'cover',
+  'private',
 ]);
 
 type BookStatus = Infer<typeof bookStatus>;
@@ -60,7 +61,7 @@ const bookSchema = z
 type BookLifecycle = Pick<Doc<'books'>, 'startedAt' | 'completedAt' | 'cancelledAt'>;
 
 // The status isn't stored; it follows from which lifecycle dates are set
-function deriveBookStatus(book: BookLifecycle): BookStatus {
+export function deriveBookStatus(book: BookLifecycle): BookStatus {
   if (book.cancelledAt !== undefined) return 'cancelled';
   if (book.completedAt !== undefined) return 'done';
   if (book.startedAt !== undefined) return 'in_progress';
@@ -115,7 +116,7 @@ function getLastReadingEvent(ctx: QueryCtx, bookId: Id<'books'>) {
     .first();
 }
 
-async function withDetails(ctx: QueryCtx, book: Doc<'books'>) {
+export async function withDetails(ctx: QueryCtx, book: Doc<'books'>) {
   const coverUrl = book.cover ? await ctx.storage.getUrl(book.cover) : null;
   const lastEvent = await getLastReadingEvent(ctx, book._id);
 
@@ -215,6 +216,7 @@ export const updateDetails = authenticatedMutation({
     genres: v.optional(v.array(v.string())),
     rating: clearable(v.number()),
     notes: clearable(v.string()),
+    private: v.optional(v.boolean()),
     // Lifecycle dates can be moved but not cleared here; clearing one would change the status
     startedAt: v.optional(v.number()),
     completedAt: v.optional(v.number()),

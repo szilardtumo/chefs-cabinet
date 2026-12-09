@@ -13,6 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookCard } from './-components/book-card';
 import { BOOK_STATUS_META, BOOK_STATUSES } from './-components/book-status';
 import { BookStatusIcon } from './-components/book-status-picker';
+import { ReaderPicker } from './-components/reader-picker';
 
 // What you're reading now comes first in the library
 const LIBRARY_STATUS_ORDER = ['in_progress', 'not_started', 'done', 'cancelled'] as const;
@@ -50,12 +51,13 @@ function BooksComponent() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Books</h1>
           <p className="text-muted-foreground">Your reading library</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <ReaderPicker value="me" onChange={(userId) => navigate({ to: '/shelves/$userId', params: { userId } })} />
           <Button variant="outline" asChild>
             <Link to="/books/stats">
               <ChartNoAxesColumn />

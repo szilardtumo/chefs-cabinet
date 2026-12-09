@@ -19,10 +19,12 @@ import { Route as AuthedBooksStatsRouteImport } from './routes/_authed/books/sta
 import { Route as AuthedIngredientsIndexRouteImport } from './routes/_authed/ingredients/index'
 import { Route as AuthedIngredientsCategoriesRouteImport } from './routes/_authed/ingredients/categories'
 import { Route as AuthedInviteTokenRouteImport } from './routes/_authed/invite.$token'
+import { Route as AuthedReadingInviteTokenRouteImport } from './routes/_authed/reading-invite.$token'
 import { Route as AuthedRecipesIndexRouteImport } from './routes/_authed/recipes/index'
 import { Route as AuthedRecipesImportRouteImport } from './routes/_authed/recipes/import'
 import { Route as AuthedRecipesNewRouteImport } from './routes/_authed/recipes/new'
 import { Route as AuthedSettingsIndexRouteImport } from './routes/_authed/settings/index'
+import { Route as AuthedShelvesUserIdRouteImport } from './routes/_authed/shelves.$userId'
 import { Route as AuthedShoppingIndexRouteImport } from './routes/_authed/shopping/index'
 import { Route as AuthedTodosIndexRouteImport } from './routes/_authed/todos/index'
 import { Route as SharedRecipesTokenRouteImport } from './routes/shared/recipes.$token'
@@ -82,6 +84,12 @@ const AuthedInviteTokenRoute = AuthedInviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedReadingInviteTokenRoute =
+  AuthedReadingInviteTokenRouteImport.update({
+    id: '/reading-invite/$token',
+    path: '/reading-invite/$token',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedRecipesIndexRoute = AuthedRecipesIndexRouteImport.update({
   id: '/recipes/',
   path: '/recipes/',
@@ -100,6 +108,11 @@ const AuthedRecipesNewRoute = AuthedRecipesNewRouteImport.update({
 const AuthedSettingsIndexRoute = AuthedSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedShelvesUserIdRoute = AuthedShelvesUserIdRouteImport.update({
+  id: '/shelves/$userId',
+  path: '/shelves/$userId',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedShoppingIndexRoute = AuthedShoppingIndexRouteImport.update({
@@ -159,8 +172,10 @@ export interface FileRoutesByFullPath {
   '/books/stats': typeof AuthedBooksStatsRoute
   '/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/invite/$token': typeof AuthedInviteTokenRoute
+  '/reading-invite/$token': typeof AuthedReadingInviteTokenRoute
   '/recipes/import': typeof AuthedRecipesImportRoute
   '/recipes/new': typeof AuthedRecipesNewRoute
+  '/shelves/$userId': typeof AuthedShelvesUserIdRoute
   '/shared/recipes/$token': typeof SharedRecipesTokenRoute
   '/ingredients/': typeof AuthedIngredientsIndexRoute
   '/recipes/': typeof AuthedRecipesIndexRoute
@@ -181,8 +196,10 @@ export interface FileRoutesByTo {
   '/books/stats': typeof AuthedBooksStatsRoute
   '/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/invite/$token': typeof AuthedInviteTokenRoute
+  '/reading-invite/$token': typeof AuthedReadingInviteTokenRoute
   '/recipes/import': typeof AuthedRecipesImportRoute
   '/recipes/new': typeof AuthedRecipesNewRoute
+  '/shelves/$userId': typeof AuthedShelvesUserIdRoute
   '/shared/recipes/$token': typeof SharedRecipesTokenRoute
   '/ingredients': typeof AuthedIngredientsIndexRoute
   '/recipes': typeof AuthedRecipesIndexRoute
@@ -206,8 +223,10 @@ export interface FileRoutesById {
   '/_authed/books/stats': typeof AuthedBooksStatsRoute
   '/_authed/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/_authed/invite/$token': typeof AuthedInviteTokenRoute
+  '/_authed/reading-invite/$token': typeof AuthedReadingInviteTokenRoute
   '/_authed/recipes/import': typeof AuthedRecipesImportRoute
   '/_authed/recipes/new': typeof AuthedRecipesNewRoute
+  '/_authed/shelves/$userId': typeof AuthedShelvesUserIdRoute
   '/shared/recipes/$token': typeof SharedRecipesTokenRoute
   '/_authed/ingredients/': typeof AuthedIngredientsIndexRoute
   '/_authed/recipes/': typeof AuthedRecipesIndexRoute
@@ -231,8 +250,10 @@ export interface FileRouteTypes {
     | '/books/stats'
     | '/ingredients/categories'
     | '/invite/$token'
+    | '/reading-invite/$token'
     | '/recipes/import'
     | '/recipes/new'
+    | '/shelves/$userId'
     | '/shared/recipes/$token'
     | '/ingredients/'
     | '/recipes/'
@@ -253,8 +274,10 @@ export interface FileRouteTypes {
     | '/books/stats'
     | '/ingredients/categories'
     | '/invite/$token'
+    | '/reading-invite/$token'
     | '/recipes/import'
     | '/recipes/new'
+    | '/shelves/$userId'
     | '/shared/recipes/$token'
     | '/ingredients'
     | '/recipes'
@@ -277,8 +300,10 @@ export interface FileRouteTypes {
     | '/_authed/books/stats'
     | '/_authed/ingredients/categories'
     | '/_authed/invite/$token'
+    | '/_authed/reading-invite/$token'
     | '/_authed/recipes/import'
     | '/_authed/recipes/new'
+    | '/_authed/shelves/$userId'
     | '/shared/recipes/$token'
     | '/_authed/ingredients/'
     | '/_authed/recipes/'
@@ -371,6 +396,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedInviteTokenRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/reading-invite/$token': {
+      id: '/_authed/reading-invite/$token'
+      path: '/reading-invite/$token'
+      fullPath: '/reading-invite/$token'
+      preLoaderRoute: typeof AuthedReadingInviteTokenRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/recipes/': {
       id: '/_authed/recipes/'
       path: '/recipes'
@@ -397,6 +429,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings/'
       preLoaderRoute: typeof AuthedSettingsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/shelves/$userId': {
+      id: '/_authed/shelves/$userId'
+      path: '/shelves/$userId'
+      fullPath: '/shelves/$userId'
+      preLoaderRoute: typeof AuthedShelvesUserIdRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/shopping/': {
@@ -512,8 +551,10 @@ interface AuthedRouteChildren {
   AuthedDashboardRoute: typeof AuthedDashboardRoute
   AuthedIngredientsRoute: typeof AuthedIngredientsRouteWithChildren
   AuthedInviteTokenRoute: typeof AuthedInviteTokenRoute
+  AuthedReadingInviteTokenRoute: typeof AuthedReadingInviteTokenRoute
   AuthedRecipesImportRoute: typeof AuthedRecipesImportRoute
   AuthedRecipesNewRoute: typeof AuthedRecipesNewRoute
+  AuthedShelvesUserIdRoute: typeof AuthedShelvesUserIdRoute
   AuthedRecipesIndexRoute: typeof AuthedRecipesIndexRoute
   AuthedSettingsIndexRoute: typeof AuthedSettingsIndexRoute
   AuthedShoppingIndexRoute: typeof AuthedShoppingIndexRoute
@@ -528,8 +569,10 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedDashboardRoute: AuthedDashboardRoute,
   AuthedIngredientsRoute: AuthedIngredientsRouteWithChildren,
   AuthedInviteTokenRoute: AuthedInviteTokenRoute,
+  AuthedReadingInviteTokenRoute: AuthedReadingInviteTokenRoute,
   AuthedRecipesImportRoute: AuthedRecipesImportRoute,
   AuthedRecipesNewRoute: AuthedRecipesNewRoute,
+  AuthedShelvesUserIdRoute: AuthedShelvesUserIdRoute,
   AuthedRecipesIndexRoute: AuthedRecipesIndexRoute,
   AuthedSettingsIndexRoute: AuthedSettingsIndexRoute,
   AuthedShoppingIndexRoute: AuthedShoppingIndexRoute,

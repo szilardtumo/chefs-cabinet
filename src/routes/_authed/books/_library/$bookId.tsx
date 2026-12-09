@@ -13,10 +13,11 @@ import { z } from 'zod';
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
-import { FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { FieldInput, FieldTextarea } from '@/components/ui/form-fields';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
 import { TagsInput } from '@/components/ui/tags-input';
 import { isbnSchema } from '@/lib/isbn';
 import { toastError, toastWithUndo } from '@/lib/toast';
@@ -262,6 +263,18 @@ function BookDetails({ book, onClose }: { book: Book; onClose: () => void }) {
             />
           )}
         </form.Field>
+
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="private">Private</FieldLabel>
+            <FieldDescription>Hidden from the people you share your reading with</FieldDescription>
+          </FieldContent>
+          <Switch
+            id="private"
+            checked={book.private ?? false}
+            onCheckedChange={(checked) => save({ private: checked })}
+          />
+        </Field>
       </FieldGroup>
 
       <SheetFooter className="border-t">

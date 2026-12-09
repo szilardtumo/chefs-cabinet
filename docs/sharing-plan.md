@@ -55,7 +55,7 @@ We follow these apps on the household, on copies for outsiders and on having no 
 
 ## Household
 
-Every user has one household and starts alone in it, so nothing changes for a solo user. A household has a name, by default the owner's name.
+Every user has one household and starts alone in it, so nothing changes for a solo user. A household has a name, by default "<first name>'s household".
 
 A user is in one household at a time. Being in two would mean two ingredient libraries for one person, which brings back the mismatch the household exists to remove.
 
@@ -102,7 +102,7 @@ Recipes, shopping items and to-dos share one set of rules. The sections after th
 - **Changing scope.** The menu of a thing has "Make private" and "Share with household". Only the member who added a household thing can make it private, so nobody can hide another member's thing. If that member has left, it stays a household thing.
 - **Solo households.** A household with one member has nobody to share with. It shows no marks, no toggle and no filter.
 - **Voice commands.** A command adds with the default scope unless you name one ("add shampoo to my private list", "add call the plumber for the household"). The model sees the household's things and your private ones.
-- **In the data.** Every thing keeps the id of the member who added it, and a household thing also carries the household's id. Recipes, to-dos and to-do lists carry it themselves. A shopping item gets it from its list, so each member has a private shopping list and the household has one, and the query merges them. The "Data model" section has the tables.
+- **In the data.** Every thing keeps the id of the member who added it, and a household thing also carries the household's id. Recipes, shopping items, to-dos and to-do lists carry it themselves, and each page's query merges your private things with the household's. The "Data model" section has the tables.
 
 ### Defaults
 
@@ -187,7 +187,7 @@ A household to-do can get an assignee from the household's members. The dashboar
 
 The shopping card and the to-dos card already render the page components, so they show the merged lists with the marks without extra work. The to-dos card shows the main list. Extra to-do lists stay off the dashboard, as today.
 
-The "Reading now" card gets a second row for the people whose reading you can see.
+A "Friends" card on the dashboard, under your own "Reading now", shows the week of you and the people you follow: their current books with progress, a dot for each day of this week they read, the pages they read this week and when they last read. Whoever read last comes first. Everyone who shares with you is followed until you unfollow them on their shelf or in Settings; unfollowed people stay reachable through the picker.
 
 ## Reading
 
@@ -195,14 +195,16 @@ Books, progress and reading events stay per user. Nothing merges, and the househ
 
 - "Share my reading" creates an invite link. People who accept can see your shelf.
 - The share covers the whole shelf, not the books on it that day. A book you add later is visible to them without another step.
-- The share is one-way. Accepting shows a "Share yours back" prompt.
-- A viewer sees your books with status, progress, rating and finish date, and your stats page. They don't see your notes.
+- The share is one-way. The shelf page shows "Share yours back" until you share with that person too.
+- A viewer sees your books with status, progress, rating and finish date. They don't see your notes, or the reading you logged on books you mark private.
 - A book can be marked private, which hides it from viewers. It is the only way to keep a book out of a share.
 
 Where it shows:
 
 - The dashboard row has one entry per person, with the cover and the percent read.
-- A person's shelf opens as the library page in read-only mode.
+- A person's shelf opens as the library page in read-only mode. A searchable people picker in the header of the library and the shelf switches between your books and theirs, so it works with any number of people. Their books that you also have say "In your library" instead of "Add to my library".
+- The stats page has the same picker with several people at once. One person shows their full stats. Several show a table with each person's numbers, days read this week and current books, and a chart of the books each finished over the period. It opens on you and the people you follow.
+- Reading counts days read this week instead of a streak of consecutive days, against an optional weekly goal of 1 to 7 days set in Settings, so a missed day doesn't reset you to zero.
 - "Add to my library" on someone's book copies the edition (title, author, cover, ISBN and the other catalog fields) into your library as not started.
 
 Later, when you and someone whose reading you see both have the same book in progress, the book page shows their progress line next to yours, in percent, because editions differ in page count. Books match by ISBN, then by title and author.
@@ -218,9 +220,9 @@ One new page holds everything about sharing:
 ## Shared parts
 
 - **User profiles.** A small `users` table with the name and avatar copied from Clerk at sign-in, plus the default scopes. Every mark and every member list reads from it.
-- **Invites.** One table of single-use invite tokens that expire, each pointing at a household or a reading shelf. One route, `/invite/<token>`, shows what you are joining and asks to confirm. Accepting needs an account.
+- **Invites.** Single-use invite tokens that expire after 7 days, in two tables: `invites` for households and `readingInvites` for reading. Their routes, `/invite/<token>` and `/reading-invite/<token>`, show what you are joining and ask to confirm. Accepting needs an account.
 - **Access checks.** Today's rule is "the row's `userId` is mine". The new rule for recipes, shopping and to-dos is "it carries my household's id, or it carries none and is mine". For someone's books it is "the owner shares reading with me". Each rule is one helper next to `requireOwned`, so the functions change one line each.
-- **Migration.** One household per existing user, and a household id on ingredients, categories and everything that is a household thing. `convex/migrations.ts` already runs migrations of this kind.
+- **Migration.** The first visit after the release creates the user's `users` row and solo household, and moves their ingredients and categories to it (`ensureUser`, called by every mutation and by the `sync` the app runs on load). After MR 3 is deployed, run `migrations:moveShoppingItemsOffLists` once. It turns the items of today's shopping lists into private items of the list's owner and deletes the lists. Until it has run, those items don't show.
 - **AI.** AI stays switched on per user. A member without it shares the household's data and still has no AI features of their own.
 
 No notifications in this plan. Shared data updates live while the app is open, and push messages ("Anna added 3 items") are a separate feature.
@@ -255,12 +257,13 @@ users: defineTable({
   name: v.string(),
   imageUrl: v.optional(v.string()),
   householdId: v.id('households'), // membership. One household per user, so no members table
-  defaultScopes: v.object({
-    recipe: scope, // scope = literals('private', 'household')
-    shoppingItem: scope,
-    todo: scope,
-    todoList: scope,
-  }),
+  // Each one unset until changed in the settings; scope = literals('private', 'household')
+  defaultScopes: v.optional(v.object({
+    recipe: v.optional(scope),
+    shoppingItem: v.optional(scope),
+    todo: v.optional(scope),
+    todoList: v.optional(scope),
+  })),
 })
   .index('by_user', ['userId'])
   .index('by_household', ['householdId']),
@@ -272,12 +275,20 @@ households: defineTable({
 
 invites: defineTable({
   token: v.string(),
-  kind: literals('household', 'reading'),
-  createdBy: v.string(), // for a reading invite, the owner of the shelf
-  householdId: v.optional(v.id('households')),
+  householdId: v.id('households'),
   expiresAt: v.number(),
-  acceptedBy: v.optional(v.string()),
-}).index('by_token', ['token']),
+})
+  .index('by_token', ['token'])
+  .index('by_household', ['householdId']),
+
+// A reading invite; accepting deletes it
+readingInvites: defineTable({
+  token: v.string(),
+  ownerId: v.string(),
+  expiresAt: v.number(),
+})
+  .index('by_token', ['token'])
+  .index('by_owner', ['ownerId']),
 
 // One row per person who can see someone's shelf
 readingShares: defineTable({
@@ -297,20 +308,20 @@ readingShares: defineTable({
 | `recipeIngredients` | None |
 | `recipeHistories` | `editedBy` |
 | `recipeImports` | None. An import stays private to its `userId` |
-| `shoppingLists` | `householdId`, and `userId` becomes optional. A private list is today's row with a `userId`. Each household gets one new row with a `householdId` and no `userId`, because no single member owns it. Index `by_household` |
-| `shoppingListItems` | An optional `userId`, the member who added it, for the avatar and for "Make private". Existing items have none and count as added by their list's owner. Changing an item's scope changes its `shoppingListId` |
+| `shoppingLists` | None. The migration empties it, and a cleanup MR removes it |
+| `shoppingListItems` | `userId`, the member who added it, and `householdId`. `shoppingListId` becomes optional and is unset once the migration has run. Indexes `by_user` and `by_household`, and `by_list_and_order` goes |
 | `todoLists` | `householdId`. Index `by_household`, and `by_user` gains `householdId` |
 | `todos` | `householdId` and `completedBy`. Index `by_household_list_and_completedAt`, the twin of today's index, which gains `householdId`. A to-do in an extra list has the same `householdId` as its list, and changing the list's scope rewrites it |
 | `books` | `private` |
 | `readingEvents` | None |
 
-### What needs a migration
+### What changes for existing data
 
-Only three things:
+Done for each user on their first visit:
 
-- A `users` row and a solo `households` row for every existing user.
-- `categories` and `ingredients` move from `userId` to `householdId`.
-- Nothing else. Existing recipes, shopping lists, to-do lists and to-dos have a `userId` and no `householdId`, which makes them private rows. They become household rows when their owner answers the two questions at the first invite, or shares them one by one.
+- A `users` row and a solo `households` row.
+- Their `categories` and `ingredients` move from `userId` to `householdId`. The old `userId` fields and `by_user` indexes on these two tables stay until a cleanup MR removes them.
+- Existing recipes, to-do lists and to-dos have a `userId` and no `householdId`, which makes them private rows. They become household rows when their owner answers the two questions on creating the first invite link, or shares them one by one. Shopping items become private rows through the migration in MR 3.
 
 ### What the larger operations write
 
@@ -328,9 +339,9 @@ One MR per phase. Each leaves the app working and can be released on its own.
 | 2 | Households | `users` and `households` tables, a solo household per user, the profile copied from Clerk, the ingredient and category migration, the settings page with the household section, invites, the library merge on join, leave and remove | Two people share one ingredient library. Recipes, shopping and to-dos are still private | Nothing |
 | 3 | Shared kitchen | Household recipes and shopping items, the mark, scope toggle and filter as shared components, "Make private", "edited by", the duplicate rules, the two join questions, default scopes, scope words in voice commands | Recipes and shopping items can be private or household | 2 |
 | 4 | Household to-dos | The merged main list, the scope of extra lists, "completed by", reusing the components from MR 3 | To-dos can be private or household | 3 |
-| 5 | Reading | Reading invites and the settings section, a person's shelf read-only, private books, the "Reading now" row, "Add to my library" | Invited people can see your shelf | `users` from MR 2 |
+| 5 | Reading | Reading invites and the settings section, a person's shelf read-only, stats of several people side by side, private books, the "Friends" card with following, the weekly reading goal, "Add to my library" | Invited people can see your shelf | `users` from MR 2 |
 
-MR 2 is the riskiest, because its migration is the only step that rewrites existing rows. It works without household recipes because every existing recipe and shopping list is already a private row, so joining only has to merge the ingredient library.
+MR 2 is the riskiest, because its migration rewrites the ingredients and categories of every user. It works without household recipes because every existing recipe and shopping list is already a private row, so joining only has to merge the ingredient library.
 
 MR 3 is the largest. If it gets too big to review, recipes and shopping split cleanly into two MRs, with the shared components in the first.
 

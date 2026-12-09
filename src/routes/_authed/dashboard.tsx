@@ -2,18 +2,23 @@ import { api } from '@convex/_generated/api';
 import { convexQuery, useConvexMutation } from '@convex-dev/react-query';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { startOfToday } from 'date-fns';
-import { sortBy } from 'es-toolkit';
+import { intlFormatDistance, startOfToday, startOfWeek } from 'date-fns';
+import { sortBy, sumBy } from 'es-toolkit';
 import { BookOpen, Flame, Library, Sparkles } from 'lucide-react';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import { RecipeCard } from '@/components/recipe-card';
+import { useHousehold } from '@/components/scope';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
+import { UserAvatar } from '@/components/user-avatar';
 import { formatDate } from '@/lib/format';
 import { BookCard } from './books/-components/book-card';
-import { getCurrentStreak, getPagesByDay } from './books/-components/reading-days';
+import { BookCover } from './books/-components/book-cover';
+import { countDaysRead, formatDaysRead, getPagesByDay, getThisWeek } from './books/-components/reading-days';
+import { WeekStrip } from './books/-components/week-strip';
 import { ShoppingList } from './shopping/-components/ShoppingList';
 import { TodoList } from './todos/-components/todo-list';
 
@@ -54,6 +59,7 @@ function DashboardComponent() {
         {/* Stacks per column, so the short reading card doesn't leave a hole beside a long list */}
         <div className="flex flex-col gap-6">
           <ReadingNowCard />
+          <FriendsCard />
           <TodosCard />
         </div>
         <ShoppingCard />
@@ -67,10 +73,12 @@ function DashboardComponent() {
 function ReadingNowCard() {
   const { data: books } = useSuspenseQuery(convexQuery(api.books.getAll, {}));
   const { data: readingEvents } = useSuspenseQuery(convexQuery(api.readingEvents.getAll, {}));
+  const { data: settings } = useSuspenseQuery(convexQuery(api.users.getSettings, {}));
 
   const pagesByDay = getPagesByDay(readingEvents);
   const pagesToday = pagesByDay[startOfToday().getTime()] ?? 0;
-  const streak = getCurrentStreak(pagesByDay);
+  const daysRead = countDaysRead(getThisWeek(pagesByDay));
+  const goal = settings.weeklyReadingGoal;
   const readingBooks = sortBy(
     books.filter((book) => book.status === 'in_progress'),
     [(book) => -(book.lastReadAt ?? book.startedAt ?? 0)],
@@ -82,11 +90,11 @@ function ReadingNowCard() {
         <CardTitle>Reading now</CardTitle>
         <CardDescription className="flex items-center gap-1.5">
           {pagesToday ? `${pagesToday} pages today` : 'No reading logged today'}
-          {streak > 0 && (
+          {(daysRead > 0 || goal) && (
             <>
               <span aria-hidden>·</span>
               <Flame className="size-3.5 text-brand" />
-              {streak} day streak
+              {formatDaysRead(daysRead, goal)} this week
             </>
           )}
         </CardDescription>
@@ -120,6 +128,112 @@ function ReadingNowCard() {
               <BookCard key={book._id} book={book} orientation="horizontal" />
             ))}
           </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The week of the user and of the followed people who share their reading, whoever read last first. */
+function FriendsCard() {
+  const { data: shares } = useSuspenseQuery(convexQuery(api.readingShares.get, {}));
+  const since = startOfWeek(startOfToday(), { weekStartsOn: 1 }).getTime();
+  const { data: friends } = useSuspenseQuery(convexQuery(api.readingShares.friends, { since }));
+  const { data: books } = useSuspenseQuery(convexQuery(api.books.getAll, {}));
+  const { data: readingEvents } = useSuspenseQuery(convexQuery(api.readingEvents.getAll, {}));
+  const { members } = useHousehold();
+  if (shares.shelves.length === 0) return null;
+
+  const me = members.find((member) => member.isMe);
+  const rows = sortBy(
+    [
+      {
+        userId: undefined,
+        name: me?.name ?? 'You',
+        imageUrl: me?.imageUrl,
+        books: books.filter((book) => book.status === 'in_progress'),
+        readingEvents,
+        lastReadAt: readingEvents.at(-1)?.at,
+      },
+      ...friends,
+    ],
+    [(row) => -(row.lastReadAt ?? 0)],
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Friends</CardTitle>
+        <CardDescription>This week, whoever read last first</CardDescription>
+        <CardAction>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/books/stats">Compare</Link>
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        <ItemGroup className="gap-2">
+          {rows.map((row) => {
+            const week = getThisWeek(getPagesByDay(row.readingEvents));
+            const content = (
+              <>
+                <ItemMedia>
+                  <UserAvatar user={row} size="sm" />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>
+                    {row.userId ? row.name : 'You'}
+                    <span className="font-normal text-muted-foreground">
+                      ·{' '}
+                      {row.lastReadAt === undefined
+                        ? 'no reading yet'
+                        : `read ${intlFormatDistance(row.lastReadAt, new Date(), { unit: 'day', locale: 'en-US' })}`}
+                    </span>
+                  </ItemTitle>
+                  <ItemDescription>
+                    {row.books.length
+                      ? row.books
+                          .map((book) =>
+                            book.progressPercent === undefined
+                              ? book.title
+                              : `${book.title} · ${book.progressPercent}%`,
+                          )
+                          .join(', ')
+                      : 'No book in progress'}
+                  </ItemDescription>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                    <WeekStrip week={week} />
+                    {sumBy(week, (day) => day.pages)} pages this week
+                  </div>
+                </ItemContent>
+                <ItemActions className="flex -space-x-3">
+                  {row.books.slice(0, 3).map((book) => (
+                    <BookCover key={book._id} book={book} className="w-8" />
+                  ))}
+                </ItemActions>
+              </>
+            );
+            return (
+              <Item key={row.userId ?? 'me'} variant="outline" size="sm" asChild>
+                {row.userId ? (
+                  <Link to="/shelves/$userId" params={{ userId: row.userId }}>
+                    {content}
+                  </Link>
+                ) : (
+                  <Link to="/books">{content}</Link>
+                )}
+              </Item>
+            );
+          })}
+        </ItemGroup>
+        {friends.length === 0 && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Follow people on their shelf or in{' '}
+            <Link to="/settings" className="underline">
+              Settings
+            </Link>{' '}
+            to see their week here.
+          </p>
         )}
       </CardContent>
     </Card>

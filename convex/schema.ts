@@ -30,6 +30,8 @@ export default defineSchema({
     name: v.string(),
     imageUrl: v.optional(v.string()),
     householdId: v.id('households'),
+    // Days a week the user means to read
+    weeklyReadingGoal: v.optional(v.number()),
     // The scope of new things when none is picked; unset keys use DEFAULT_SCOPES
     defaultScopes: v.optional(
       v.object({
@@ -233,9 +235,30 @@ export default defineSchema({
     seriesName: v.optional(v.string()),
     seriesPosition: v.optional(v.string()),
     language: v.optional(v.string()),
+    // Hidden from the people the owner shares their reading with
+    private: v.optional(v.boolean()),
   })
     .index('by_user', ['userId'])
     .index('by_cover', ['cover']),
+
+  // A link that lets whoever opens it first see the owner's books; it works once and expires
+  readingInvites: defineTable({
+    token: v.string(),
+    ownerId: v.string(),
+    expiresAt: v.number(),
+  })
+    .index('by_token', ['token'])
+    .index('by_owner', ['ownerId']),
+
+  // One row per person who can see someone's books
+  readingShares: defineTable({
+    ownerId: v.string(),
+    viewerId: v.string(),
+    // Whether the viewer sees them on the dashboard and compares with them by default; unset counts as followed
+    followed: v.optional(v.boolean()),
+  })
+    .index('by_owner_and_viewer', ['ownerId', 'viewerId'])
+    .index('by_viewer', ['viewerId']),
 
   // One row per change of a book's current page, for reading history and daily stats
   readingEvents: defineTable({

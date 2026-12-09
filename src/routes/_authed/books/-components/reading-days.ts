@@ -1,7 +1,7 @@
 import type { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
-import { startOfDay, startOfToday, subDays } from 'date-fns';
-import { groupBy, mapValues, sumBy } from 'es-toolkit';
+import { addDays, startOfDay, startOfToday, startOfWeek } from 'date-fns';
+import { groupBy, mapValues, range, sumBy } from 'es-toolkit';
 
 type ReadingEvent = FunctionReturnType<typeof api.readingEvents.getAll>[number];
 
@@ -18,13 +18,18 @@ export function getPagesByDay(readingEvents: ReadingEvent[]) {
   );
 }
 
-export function getCurrentStreak(pagesByDay: Record<number, number>) {
-  const today = startOfToday();
-  // A streak is still alive until today ends, so it counts back from yesterday when today has no reading yet
-  let streak = 0;
-  for (let day = pagesByDay[today.getTime()] ? today : subDays(today, 1); pagesByDay[day.getTime()]; ) {
-    streak++;
-    day = subDays(day, 1);
-  }
-  return streak;
+/** How many days of a week had reading. */
+export const countDaysRead = (week: { pages: number }[]) => week.filter((day) => day.pages > 0).length;
+
+/** "3 of 5 days" against a weekly goal, or "3 days" without one. */
+export const formatDaysRead = (days: number, goal?: number) =>
+  `${goal ? `${days} of ${goal}` : days} ${(goal ?? days) === 1 ? 'day' : 'days'}`;
+
+/** The days of the current week, Monday first, with the pages read on each. */
+export function getThisWeek(pagesByDay: Record<number, number>) {
+  const monday = startOfWeek(startOfToday(), { weekStartsOn: 1 });
+  return range(7).map((index) => {
+    const day = addDays(monday, index);
+    return { day, pages: pagesByDay[day.getTime()] ?? 0 };
+  });
 }

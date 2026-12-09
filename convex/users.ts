@@ -1,6 +1,8 @@
+import { v } from 'convex/values';
 import { literals } from 'convex-helpers/validators';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
+import { ValidationError } from './lib/errors';
 import { authenticatedMutation, authenticatedQuery } from './lib/helpers';
 import { scope } from './schema';
 import { DEFAULT_SCOPES } from './scopes';
@@ -83,7 +85,10 @@ export const getSettings = authenticatedQuery({
   args: {},
   handler: async (ctx) => {
     const user = await getUser(ctx, ctx.userId);
-    return { defaultScopes: { ...DEFAULT_SCOPES, ...user?.defaultScopes } };
+    return {
+      defaultScopes: { ...DEFAULT_SCOPES, ...user?.defaultScopes },
+      weeklyReadingGoal: user?.weeklyReadingGoal,
+    };
   },
 });
 
@@ -92,5 +97,17 @@ export const setDefaultScope = authenticatedMutation({
   handler: async (ctx, { kind, scope }) => {
     const user = await ensureUser(ctx);
     await ctx.db.patch(user._id, { defaultScopes: { ...user.defaultScopes, [kind]: scope } });
+  },
+});
+
+/** Sets how many days a week the user means to read; none clears the goal. */
+export const setWeeklyReadingGoal = authenticatedMutation({
+  args: { days: v.optional(v.number()) },
+  handler: async (ctx, { days }) => {
+    if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= 7)) {
+      throw new ValidationError('A weekly goal is 1 to 7 days');
+    }
+    const user = await ensureUser(ctx);
+    await ctx.db.patch(user._id, { weeklyReadingGoal: days });
   },
 });
