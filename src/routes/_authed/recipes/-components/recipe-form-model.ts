@@ -79,7 +79,7 @@ type FormIngredient = RecipeFormValues['ingredientGroups'][number]['ingredients'
  * The group shapes the form accepts from upstream, satisfied by both the recipe query and an AI revision.
  * Anchored to the form values rather than to either source, so a change in one source cannot break the other's path.
  */
-type IngredientGroupInput = {
+export type IngredientGroupInput = {
   title?: string;
   ingredients?: Array<Omit<FormIngredient, 'id'>>;
 };

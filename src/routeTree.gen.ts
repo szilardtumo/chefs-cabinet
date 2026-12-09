@@ -23,11 +23,13 @@ import { Route as AuthedRecipesImportRouteImport } from './routes/_authed/recipe
 import { Route as AuthedRecipesNewRouteImport } from './routes/_authed/recipes/new'
 import { Route as AuthedShoppingIndexRouteImport } from './routes/_authed/shopping/index'
 import { Route as AuthedTodosIndexRouteImport } from './routes/_authed/todos/index'
+import { Route as SharedRecipesTokenRouteImport } from './routes/shared/recipes.$token'
 import { Route as AuthedBooksLibraryIndexRouteImport } from './routes/_authed/books/_library/index'
 import { Route as AuthedBooksLibraryBookIdRouteImport } from './routes/_authed/books/_library/$bookId'
 import { Route as AuthedBooksLibraryNewRouteImport } from './routes/_authed/books/_library/new'
 import { Route as AuthedRecipesRecipeIdIndexRouteImport } from './routes/_authed/recipes/$recipeId.index'
 import { Route as AuthedRecipesRecipeIdEditRouteImport } from './routes/_authed/recipes/$recipeId.edit'
+import { Route as AuthedRecipesSaveTokenRouteImport } from './routes/_authed/recipes/save.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -98,6 +100,11 @@ const AuthedTodosIndexRoute = AuthedTodosIndexRouteImport.update({
   path: '/todos/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const SharedRecipesTokenRoute = SharedRecipesTokenRouteImport.update({
+  id: '/shared/recipes/$token',
+  path: '/shared/recipes/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthedBooksLibraryIndexRoute = AuthedBooksLibraryIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -126,6 +133,11 @@ const AuthedRecipesRecipeIdEditRoute =
     path: '/recipes/$recipeId/edit',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedRecipesSaveTokenRoute = AuthedRecipesSaveTokenRouteImport.update({
+  id: '/recipes/save/$token',
+  path: '/recipes/save/$token',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -136,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/recipes/import': typeof AuthedRecipesImportRoute
   '/recipes/new': typeof AuthedRecipesNewRoute
+  '/shared/recipes/$token': typeof SharedRecipesTokenRoute
   '/ingredients/': typeof AuthedIngredientsIndexRoute
   '/recipes/': typeof AuthedRecipesIndexRoute
   '/shopping/': typeof AuthedShoppingIndexRoute
@@ -143,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/books/$bookId': typeof AuthedBooksLibraryBookIdRoute
   '/books/new': typeof AuthedBooksLibraryNewRoute
   '/recipes/$recipeId/edit': typeof AuthedRecipesRecipeIdEditRoute
+  '/recipes/save/$token': typeof AuthedRecipesSaveTokenRoute
   '/books/': typeof AuthedBooksLibraryIndexRoute
   '/recipes/$recipeId/': typeof AuthedRecipesRecipeIdIndexRoute
 }
@@ -154,6 +168,7 @@ export interface FileRoutesByTo {
   '/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/recipes/import': typeof AuthedRecipesImportRoute
   '/recipes/new': typeof AuthedRecipesNewRoute
+  '/shared/recipes/$token': typeof SharedRecipesTokenRoute
   '/ingredients': typeof AuthedIngredientsIndexRoute
   '/recipes': typeof AuthedRecipesIndexRoute
   '/shopping': typeof AuthedShoppingIndexRoute
@@ -161,6 +176,7 @@ export interface FileRoutesByTo {
   '/books/$bookId': typeof AuthedBooksLibraryBookIdRoute
   '/books/new': typeof AuthedBooksLibraryNewRoute
   '/recipes/$recipeId/edit': typeof AuthedRecipesRecipeIdEditRoute
+  '/recipes/save/$token': typeof AuthedRecipesSaveTokenRoute
   '/recipes/$recipeId': typeof AuthedRecipesRecipeIdIndexRoute
 }
 export interface FileRoutesById {
@@ -175,6 +191,7 @@ export interface FileRoutesById {
   '/_authed/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/_authed/recipes/import': typeof AuthedRecipesImportRoute
   '/_authed/recipes/new': typeof AuthedRecipesNewRoute
+  '/shared/recipes/$token': typeof SharedRecipesTokenRoute
   '/_authed/ingredients/': typeof AuthedIngredientsIndexRoute
   '/_authed/recipes/': typeof AuthedRecipesIndexRoute
   '/_authed/shopping/': typeof AuthedShoppingIndexRoute
@@ -182,6 +199,7 @@ export interface FileRoutesById {
   '/_authed/books/_library/$bookId': typeof AuthedBooksLibraryBookIdRoute
   '/_authed/books/_library/new': typeof AuthedBooksLibraryNewRoute
   '/_authed/recipes/$recipeId/edit': typeof AuthedRecipesRecipeIdEditRoute
+  '/_authed/recipes/save/$token': typeof AuthedRecipesSaveTokenRoute
   '/_authed/books/_library/': typeof AuthedBooksLibraryIndexRoute
   '/_authed/recipes/$recipeId/': typeof AuthedRecipesRecipeIdIndexRoute
 }
@@ -196,6 +214,7 @@ export interface FileRouteTypes {
     | '/ingredients/categories'
     | '/recipes/import'
     | '/recipes/new'
+    | '/shared/recipes/$token'
     | '/ingredients/'
     | '/recipes/'
     | '/shopping/'
@@ -203,6 +222,7 @@ export interface FileRouteTypes {
     | '/books/$bookId'
     | '/books/new'
     | '/recipes/$recipeId/edit'
+    | '/recipes/save/$token'
     | '/books/'
     | '/recipes/$recipeId/'
   fileRoutesByTo: FileRoutesByTo
@@ -214,6 +234,7 @@ export interface FileRouteTypes {
     | '/ingredients/categories'
     | '/recipes/import'
     | '/recipes/new'
+    | '/shared/recipes/$token'
     | '/ingredients'
     | '/recipes'
     | '/shopping'
@@ -221,6 +242,7 @@ export interface FileRouteTypes {
     | '/books/$bookId'
     | '/books/new'
     | '/recipes/$recipeId/edit'
+    | '/recipes/save/$token'
     | '/recipes/$recipeId'
   id:
     | '__root__'
@@ -234,6 +256,7 @@ export interface FileRouteTypes {
     | '/_authed/ingredients/categories'
     | '/_authed/recipes/import'
     | '/_authed/recipes/new'
+    | '/shared/recipes/$token'
     | '/_authed/ingredients/'
     | '/_authed/recipes/'
     | '/_authed/shopping/'
@@ -241,6 +264,7 @@ export interface FileRouteTypes {
     | '/_authed/books/_library/$bookId'
     | '/_authed/books/_library/new'
     | '/_authed/recipes/$recipeId/edit'
+    | '/_authed/recipes/save/$token'
     | '/_authed/books/_library/'
     | '/_authed/recipes/$recipeId/'
   fileRoutesById: FileRoutesById
@@ -248,6 +272,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthedRoute: typeof AuthedRouteWithChildren
+  SharedRecipesTokenRoute: typeof SharedRecipesTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -350,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedTodosIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/shared/recipes/$token': {
+      id: '/shared/recipes/$token'
+      path: '/shared/recipes/$token'
+      fullPath: '/shared/recipes/$token'
+      preLoaderRoute: typeof SharedRecipesTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authed/books/_library/': {
       id: '/_authed/books/_library/'
       path: '/'
@@ -383,6 +415,13 @@ declare module '@tanstack/react-router' {
       path: '/recipes/$recipeId/edit'
       fullPath: '/recipes/$recipeId/edit'
       preLoaderRoute: typeof AuthedRecipesRecipeIdEditRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/recipes/save/$token': {
+      id: '/_authed/recipes/save/$token'
+      path: '/recipes/save/$token'
+      fullPath: '/recipes/save/$token'
+      preLoaderRoute: typeof AuthedRecipesSaveTokenRouteImport
       parentRoute: typeof AuthedRoute
     }
   }
@@ -440,6 +479,7 @@ interface AuthedRouteChildren {
   AuthedShoppingIndexRoute: typeof AuthedShoppingIndexRoute
   AuthedTodosIndexRoute: typeof AuthedTodosIndexRoute
   AuthedRecipesRecipeIdEditRoute: typeof AuthedRecipesRecipeIdEditRoute
+  AuthedRecipesSaveTokenRoute: typeof AuthedRecipesSaveTokenRoute
   AuthedRecipesRecipeIdIndexRoute: typeof AuthedRecipesRecipeIdIndexRoute
 }
 
@@ -453,6 +493,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedShoppingIndexRoute: AuthedShoppingIndexRoute,
   AuthedTodosIndexRoute: AuthedTodosIndexRoute,
   AuthedRecipesRecipeIdEditRoute: AuthedRecipesRecipeIdEditRoute,
+  AuthedRecipesSaveTokenRoute: AuthedRecipesSaveTokenRoute,
   AuthedRecipesRecipeIdIndexRoute: AuthedRecipesRecipeIdIndexRoute,
 }
 
@@ -462,6 +503,7 @@ const AuthedRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthedRoute: AuthedRouteWithChildren,
+  SharedRecipesTokenRoute: SharedRecipesTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

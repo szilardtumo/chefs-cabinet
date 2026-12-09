@@ -23,6 +23,7 @@ import type * as readingEvents from "../readingEvents.js";
 import type * as recipeHistories from "../recipeHistories.js";
 import type * as recipeImports from "../recipeImports.js";
 import type * as recipeIngredients from "../recipeIngredients.js";
+import type * as recipeLinks from "../recipeLinks.js";
 import type * as recipes from "../recipes.js";
 import type * as recipesAi from "../recipesAi.js";
 import type * as seed from "../seed.js";
@@ -63,6 +64,7 @@ declare const fullApi: ApiFromModules<{
   recipeHistories: typeof recipeHistories;
   recipeImports: typeof recipeImports;
   recipeIngredients: typeof recipeIngredients;
+  recipeLinks: typeof recipeLinks;
   recipes: typeof recipes;
   recipesAi: typeof recipesAi;
   seed: typeof seed;

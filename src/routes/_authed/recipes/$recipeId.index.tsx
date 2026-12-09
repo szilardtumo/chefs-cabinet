@@ -3,18 +3,23 @@ import type { Id } from '@convex/_generated/dataModel';
 import { convexQuery, useConvexMutation } from '@convex-dev/react-query';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, ChefHat, Clock, History, LinkIcon, Pencil, ShoppingCart, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, History, Link2, Pencil, Share2, ShoppingCart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import { IngredientCartButton } from '@/components/ingredient-cart-button';
-import { Badge } from '@/components/ui/badge';
+import {
+  RecipeInfoCard,
+  RecipeIngredientsCard,
+  RecipeInstructionsCard,
+  RecipeTitle,
+} from '@/components/recipe-details';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 import { AddToShoppingListDialog } from './-components/add-to-shopping-list-dialog';
 import { KeepScreenOnToggle } from './-components/keep-screen-on-toggle';
 import { RecipeHistorySheet } from './-components/recipe-history-sheet';
+import { ShareRecipeDialog } from './-components/share-recipe-dialog';
 
 export const Route = createFileRoute('/_authed/recipes/$recipeId/')({
   component: RecipeDetailComponent,
@@ -35,6 +40,7 @@ function RecipeDetailComponent() {
   const [shoppingListDialogOpen, setShoppingListDialogOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const handleDelete = async () => {
     try {
@@ -63,19 +69,22 @@ function RecipeDetailComponent() {
 
         {/* Hero section */}
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2 space-y-6">
-            {recipe.imageUrl && (
-              <img src={recipe.imageUrl} alt={recipe.title} className="w-full h-96 object-cover rounded-lg" />
-            )}
-
-            <div>
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div>
-                  <h1 className="text-4xl font-bold tracking-tight mb-2">{recipe.title}</h1>
-                  <p className="text-lg text-muted-foreground">{recipe.description}</p>
-                </div>
-                <div className="flex gap-2">
+          <div className="lg:col-span-2">
+            <RecipeTitle
+              recipe={recipe}
+              actions={
+                <>
                   <KeepScreenOnToggle />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setShareOpen(true)}
+                    aria-label={recipe.shareToken ? 'Shared by link' : 'Share'}
+                    title={recipe.shareToken ? 'Shared by link' : 'Share'}
+                    className={cn(recipe.shareToken && 'bg-accent text-brand-strong')}
+                  >
+                    {recipe.shareToken ? <Link2 /> : <Share2 />}
+                  </Button>
                   <Button variant="outline" size="icon" asChild>
                     <Link to="/recipes/$recipeId/edit" params={{ recipeId }}>
                       <Pencil className="h-4 w-4" />
@@ -84,88 +93,14 @@ function RecipeDetailComponent() {
                   <Button variant="outline" size="icon" onClick={() => setDeleteDialogOpen(true)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
-                </div>
-              </div>
-
-              {recipe.tags && recipe.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {recipe.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
+                </>
+              }
+            />
           </div>
 
           {/* Info sidebar */}
           <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Recipe Info</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <ChefHat className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium">Prep Time</p>
-                    <p className="text-sm text-muted-foreground">
-                      {recipe.prepTime !== undefined
-                        ? Intl.NumberFormat('en-US', { style: 'unit', unit: 'minute' }).format(recipe.prepTime)
-                        : 'N/A'}
-                    </p>
-                  </div>
-                </div>
-                <Separator />
-                <div className="flex items-center gap-3">
-                  <Clock className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium">Cook Time</p>
-                    <p className="text-sm text-muted-foreground">
-                      {recipe.cookingTime !== undefined
-                        ? Intl.NumberFormat('en-US', { style: 'unit', unit: 'minute' }).format(recipe.cookingTime)
-                        : 'N/A'}
-                    </p>
-                  </div>
-                </div>
-                <Separator />
-                <div className="flex items-center gap-3">
-                  <Users className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium">Servings</p>
-                    <p className="text-sm text-muted-foreground">
-                      {recipe.servings !== undefined ? recipe.servings : 'N/A'}
-                    </p>
-                  </div>
-                </div>
-                <Separator />
-                <div className="flex items-center gap-3">
-                  <LinkIcon className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium">Source</p>
-                    <p className="text-sm text-muted-foreground whitespace-pre-line wrap-anywhere">
-                      {recipe.source?.split(/(https?:\/\/\S+)/).map((part, index) =>
-                        index % 2 === 1 ? (
-                          <a
-                            // biome-ignore lint/suspicious/noArrayIndexKey: the parts are fixed for a given source
-                            key={index}
-                            className="hover:underline"
-                            href={part}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {part}
-                          </a>
-                        ) : (
-                          part
-                        ),
-                      )}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <RecipeInfoCard recipe={recipe} />
 
             <Button className="w-full" onClick={() => setShoppingListDialogOpen(true)}>
               <ShoppingCart className="mr-2 h-4 w-4" />
@@ -179,71 +114,21 @@ function RecipeDetailComponent() {
           </div>
         </div>
 
-        {/* Ingredients */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Ingredients</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {
-              <div className="grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
-                {recipe.ingredientGroups.length > 0 ? (
-                  recipe.ingredientGroups.map((group, groupIndex) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: sections have no id and only change with the whole recipe
-                    <div key={`${group.title ?? 'section'}-${groupIndex}`} className="space-y-2">
-                      {group.title && <h3 className="text-sm font-semibold text-foreground">{group.title}</h3>}
-                      <ul className="space-y-2">
-                        {group.ingredients.map((ri) => (
-                          <li key={ri._id} className="flex items-center gap-1">
-                            <IngredientCartButton ingredientId={ri.ingredientId} />
-                            <div>
-                              <span className="italic">
-                                {ri.quantity} {ri.quantity !== undefined ? ri.unit : ''}
-                              </span>{' '}
-                              {ri.ingredient?.name} {ri.ingredient?.emoji}{' '}
-                              {ri.notes && <span className="text-muted-foreground text-sm italic">({ri.notes})</span>}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-muted-foreground">No ingredients.</p>
-                )}
-              </div>
-            }
-          </CardContent>
-        </Card>
+        <RecipeIngredientsCard
+          groups={recipe.ingredientGroups.map((group) => ({
+            title: group.title,
+            ingredients: group.ingredients.map((ri) => ({
+              quantity: ri.quantity,
+              unit: ri.unit,
+              name: ri.ingredient?.name,
+              emoji: ri.ingredient?.emoji,
+              notes: ri.notes,
+              action: <IngredientCartButton ingredientId={ri.ingredientId} />,
+            })),
+          }))}
+        />
 
-        {/* Instructions */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Instructions</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {
-              <div className="grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
-                {recipe.instructions.length > 0 ? (
-                  recipe.instructions.map((group, groupIndex) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: sections have no id and only change with the whole recipe
-                    <div key={`${group.title ?? 'section'}-${groupIndex}`} className="space-y-2">
-                      {group.title && <h3 className="text-sm font-semibold">{group.title}</h3>}
-                      <ol className="list-decimal list-inside space-y-2">
-                        {group.steps.map((step, stepIndex) => (
-                          // biome-ignore lint/suspicious/noArrayIndexKey: stable order within section
-                          <li key={stepIndex}>{step}</li>
-                        ))}
-                      </ol>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-muted-foreground">No instructions.</p>
-                )}
-              </div>
-            }
-          </CardContent>
-        </Card>
+        <RecipeInstructionsCard instructions={recipe.instructions} />
       </div>
       <RecipeHistorySheet recipeId={recipe._id} open={historyOpen} onOpenChange={setHistoryOpen} />
       <AddToShoppingListDialog
@@ -251,6 +136,12 @@ function RecipeDetailComponent() {
         onOpenChange={setShoppingListDialogOpen}
         recipeId={recipeId as Id<'recipes'>}
         recipeTitle={recipe.title}
+      />
+      <ShareRecipeDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        recipeId={recipe._id}
+        shareToken={recipe.shareToken}
       />
       <ConfirmDeleteDialog
         open={deleteDialogOpen}

@@ -22,6 +22,7 @@ import { generateId } from '@/lib/id';
 import { isStorageId } from '@/lib/storage';
 import { RecipeAiRevisePanel } from './recipe-ai-revise';
 import {
+  type IngredientGroupInput,
   mapMatchedRecipeToFormValues,
   recipeFormSchema,
   serializeFormToRecipeInput,
@@ -40,7 +41,9 @@ async function urlToFile(url: string, filename: string): Promise<File> {
 type RecipeFormProps = {
   mode: 'create' | 'edit';
   recipeId?: Id<'recipes'>;
-  initialValues?: Partial<FunctionReturnType<typeof api.recipes.getById>>;
+  initialValues?: Partial<Omit<FunctionReturnType<typeof api.recipes.getById>, 'ingredientGroups'>> & {
+    ingredientGroups?: IngredientGroupInput[];
+  };
   onSuccess?: (recipeId: Id<'recipes'>) => void;
   onCancel?: () => void;
 };
@@ -103,7 +106,8 @@ export function RecipeForm({ mode, recipeId, initialValues, onSuccess, onCancel 
         if (imageUrl) {
           image = imageUrl;
         } else if (imageFiles.length > 0) {
-          if (imageFiles[0] !== initialImageFiles?.[0]) {
+          // A new recipe never reuses the stored file of another one, such as the recipe it copies
+          if (mode === 'create' || imageFiles[0] !== initialImageFiles?.[0]) {
             image = await uploadFile(imageFiles[0]);
           } else if (isStorageId(initialValues?.image)) {
             image = initialValues?.image;

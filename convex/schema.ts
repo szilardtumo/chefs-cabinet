@@ -57,9 +57,12 @@ export default defineSchema({
     userId: v.string(),
     ...recipeContent,
     updatedAt: v.number(),
+    // Set while the recipe can be opened by anyone through its share link
+    shareToken: v.optional(v.string()),
   })
     .index('by_user', ['userId'])
-    .index('by_image', ['image']),
+    .index('by_image', ['image'])
+    .index('by_share_token', ['shareToken']),
 
   // Recipe Ingredients (join table)
   recipeIngredients: defineTable({
