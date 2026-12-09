@@ -6,8 +6,9 @@ import { api, internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import type { ActionCtx, MutationCtx } from './_generated/server';
 import { internalMutation } from './_generated/server';
+import { requireInHousehold } from './households';
 import { NotFoundError } from './lib/errors';
-import { authenticatedAction, authenticatedMutation, authenticatedQuery, requireOwned } from './lib/helpers';
+import { authenticatedAction, authenticatedMutation, authenticatedQuery } from './lib/helpers';
 import { recordRecipeHistory } from './recipeHistories';
 import schema from './schema';
 import { requireUnclaimedStorage } from './storage';
@@ -167,18 +168,17 @@ async function processIngredients(
 }
 
 /**
- * Checks what a client sent for a recipe: the ingredients must be the user's, and a stored image must not be used by
+ * Checks what a client sent for a recipe: the ingredients must be the household's, and a stored image must not be used by
  * another recipe or a book. Storage files have no owner, so this keeps a recipe from taking over, and later deleting,
  * someone else's file.
  */
 async function validateRecipeInput(
-  ctx: MutationCtx,
-  userId: string,
+  ctx: MutationCtx & { userId: string },
   { ingredients, image }: { ingredients: { ingredientId: Id<'ingredients'> }[]; image?: string | null },
   recipeId?: Id<'recipes'>,
 ) {
   for (const { ingredientId } of ingredients) {
-    await requireOwned({ db: ctx.db, userId }, 'ingredients', ingredientId);
+    await requireInHousehold(ctx, 'ingredients', ingredientId);
   }
   if (isStorageId(image)) await requireUnclaimedStorage(ctx, image, recipeId);
 }
@@ -193,7 +193,7 @@ export const createRecipeMutation = internalMutation({
   },
   handler: async (ctx, args) => {
     const { aiPrompt, ingredients, ...recipeData } = args;
-    await validateRecipeInput(ctx, args.userId, args);
+    await validateRecipeInput({ ...ctx, userId: args.userId }, args);
 
     const recipeId = await ctx.db.insert('recipes', {
       ...recipeData,
@@ -261,7 +261,7 @@ export const updateRecipeMutation = internalMutation({
     if (!recipe) {
       throw new NotFoundError('recipes', id);
     }
-    await validateRecipeInput(ctx, recipe.userId, args, id);
+    await validateRecipeInput({ ...ctx, userId: recipe.userId }, args, id);
 
     // Handle recipe ingredients
     const existingRecipeIngredients = await ctx.db

@@ -1,6 +1,7 @@
 import { v } from 'convex/values';
 import { increaseUsageScore } from '@/lib/usage-score';
 import type { Doc } from './_generated/dataModel';
+import { requireInHousehold } from './households';
 import type { Ingredient } from './ingredients';
 import { NotFoundError } from './lib/errors';
 import { authenticatedMutation, requireOwned } from './lib/helpers';
@@ -33,7 +34,7 @@ export const add = authenticatedMutation({
       // Do not expose the existence of the list if it is not owned by the user
       throw new NotFoundError('shoppingLists', args.shoppingListId);
     }
-    await requireOwned(ctx, 'ingredients', args.ingredientId);
+    await requireInHousehold(ctx, 'ingredients', args.ingredientId);
     if (args.recipeId) {
       await requireOwned(ctx, 'recipes', args.recipeId);
     }

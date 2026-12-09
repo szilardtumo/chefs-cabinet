@@ -1,6 +1,8 @@
 import { v } from 'convex/values';
-import { InvalidOperationError, NotFoundError, UnauthorizedError } from './lib/errors';
+import { requireInHousehold } from './households';
+import { InvalidOperationError } from './lib/errors';
 import { authenticatedMutation, authenticatedQuery } from './lib/helpers';
+import { getHouseholdId, requireHouseholdId } from './users';
 
 /**
  * Retrieves all categories for the currently authenticated user.
@@ -10,9 +12,11 @@ import { authenticatedMutation, authenticatedQuery } from './lib/helpers';
 export const getAll = authenticatedQuery({
   args: {},
   handler: async (ctx) => {
+    const householdId = await getHouseholdId(ctx);
+    if (!householdId) return [];
     return await ctx.db
       .query('categories')
-      .withIndex('by_user_and_order', (q) => q.eq('userId', ctx.userId))
+      .withIndex('by_household_and_order', (q) => q.eq('householdId', householdId))
       .order('asc')
       .collect();
   },
@@ -29,17 +33,7 @@ export const getAll = authenticatedQuery({
 export const getById = authenticatedQuery({
   args: { id: v.id('categories') },
   handler: async (ctx, args) => {
-    const category = await ctx.db.get(args.id);
-    if (!category) {
-      throw new NotFoundError('categories', args.id);
-    }
-
-    if (category.userId !== ctx.userId) {
-      // Do not expose the existence of the category if it is not owned by the user
-      throw new NotFoundError('categories', args.id);
-    }
-
-    return category;
+    return await requireInHousehold(ctx, 'categories', args.id);
   },
 });
 
@@ -58,17 +52,17 @@ export const create = authenticatedMutation({
     color: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    // Get the current max order for this user
+    const householdId = await requireHouseholdId(ctx);
     const categories = await ctx.db
       .query('categories')
-      .withIndex('by_user', (q) => q.eq('userId', ctx.userId))
+      .withIndex('by_household_and_order', (q) => q.eq('householdId', householdId))
       .collect();
 
     const maxOrder = categories.reduce((max, cat) => Math.max(max, cat.order), 0);
 
     const categoryId = await ctx.db.insert('categories', {
       ...args,
-      userId: ctx.userId,
+      householdId,
       order: maxOrder + 1,
     });
 
@@ -93,15 +87,7 @@ export const update = authenticatedMutation({
     color: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const category = await ctx.db.get(args.id);
-    if (!category) {
-      throw new NotFoundError('categories', args.id);
-    }
-
-    if (category.userId !== ctx.userId) {
-      // Do not expose the existence of the category if it is not owned by the user
-      throw new NotFoundError('categories', args.id);
-    }
+    await requireInHousehold(ctx, 'categories', args.id);
 
     const { id, ...updates } = args;
     await ctx.db.patch(id, updates);
@@ -120,15 +106,7 @@ export const update = authenticatedMutation({
 export const remove = authenticatedMutation({
   args: { id: v.id('categories') },
   handler: async (ctx, args) => {
-    const category = await ctx.db.get(args.id);
-    if (!category) {
-      throw new NotFoundError('categories', args.id);
-    }
-
-    if (category.userId !== ctx.userId) {
-      // Do not expose the existence of the category if it is not owned by the user
-      throw new NotFoundError('categories', args.id);
-    }
+    await requireInHousehold(ctx, 'categories', args.id);
 
     // Check if any ingredients use this category
     const ingredients = await ctx.db
@@ -158,12 +136,8 @@ export const reorder = authenticatedMutation({
     ids: v.array(v.id('categories')),
   },
   handler: async (ctx, args) => {
-    // Verify all categories belong to the user
     for (const id of args.ids) {
-      const category = await ctx.db.get(id);
-      if (!category || category.userId !== ctx.userId) {
-        throw new UnauthorizedError();
-      }
+      await requireInHousehold(ctx, 'categories', id);
     }
 
     // Update all orders

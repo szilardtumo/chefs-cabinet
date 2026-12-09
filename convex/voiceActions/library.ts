@@ -1,4 +1,5 @@
 import type { QueryCtx } from '../_generated/server';
+import { getUser } from '../users';
 
 /** The lists of the user's data an action can ask the model to pick from. */
 export type LibraryPart = keyof Library;
@@ -21,12 +22,14 @@ export async function loadLibrary(ctx: QueryCtx, userId: string, parts: string[]
         .withIndex('by_user', (q) => q.eq('userId', userId))
         .collect(),
     ),
-    load('ingredients', () =>
-      ctx.db
+    load('ingredients', async () => {
+      const householdId = (await getUser(ctx, userId))?.householdId;
+      if (!householdId) return [];
+      return await ctx.db
         .query('ingredients')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .collect(),
-    ),
+        .withIndex('by_household', (q) => q.eq('householdId', householdId))
+        .collect();
+    }),
     load('todoLists', () =>
       ctx.db
         .query('todoLists')

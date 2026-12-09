@@ -1,6 +1,7 @@
 import type { Id } from './_generated/dataModel';
 
 import { authenticatedMutation } from './lib/helpers';
+import { requireHouseholdId } from './users';
 
 // Default categories with emojis and colors
 const defaultCategories = [
@@ -70,9 +71,10 @@ export const seedUserData = authenticatedMutation({
   args: {},
   handler: async (ctx) => {
     // Check if user already has categories
+    const householdId = await requireHouseholdId(ctx);
     const existingCategories = await ctx.db
       .query('categories')
-      .withIndex('by_user', (q) => q.eq('userId', ctx.userId))
+      .withIndex('by_household_and_order', (q) => q.eq('householdId', householdId))
       .first();
 
     if (existingCategories) {
@@ -83,7 +85,7 @@ export const seedUserData = authenticatedMutation({
     const categoryMap = new Map<string, Id<'categories'>>();
     for (const category of defaultCategories) {
       const categoryId = await ctx.db.insert('categories', {
-        userId: ctx.userId,
+        householdId,
         name: category.name,
         emoji: category.emoji,
         color: category.color,
@@ -100,7 +102,7 @@ export const seedUserData = authenticatedMutation({
 
       for (const ingredient of ingredients) {
         await ctx.db.insert('ingredients', {
-          userId: ctx.userId,
+          householdId,
           categoryId,
           name: ingredient.name,
           defaultUnit: ingredient.defaultUnit,
@@ -124,9 +126,10 @@ export const seedUserData = authenticatedMutation({
 export const checkSeeded = authenticatedMutation({
   args: {},
   handler: async (ctx) => {
+    const householdId = await requireHouseholdId(ctx);
     const existingCategories = await ctx.db
       .query('categories')
-      .withIndex('by_user', (q) => q.eq('userId', ctx.userId))
+      .withIndex('by_household_and_order', (q) => q.eq('householdId', householdId))
       .first();
 
     return { isSeeded: !!existingCategories };

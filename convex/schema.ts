@@ -21,9 +21,36 @@ const recipeContent = {
 };
 
 export default defineSchema({
-  // Categories for organizing ingredients
-  categories: defineTable({
+  // One row per user, with the name and picture copied from Clerk
+  users: defineTable({
     userId: v.string(),
+    name: v.string(),
+    imageUrl: v.optional(v.string()),
+    householdId: v.id('households'),
+  })
+    .index('by_user', ['userId'])
+    .index('by_household', ['householdId']),
+
+  // People who cook together; every user is in exactly one, alone at first
+  households: defineTable({
+    name: v.string(),
+    ownerId: v.string(),
+  }),
+
+  // A link that lets one person join a household; it works once, until `expiresAt`
+  invites: defineTable({
+    token: v.string(),
+    householdId: v.id('households'),
+    expiresAt: v.number(),
+  })
+    .index('by_token', ['token'])
+    .index('by_household', ['householdId']),
+
+  // Categories for organizing ingredients, shared by the household
+  categories: defineTable({
+    householdId: v.optional(v.id('households')),
+    // Owner from before households; moved to `householdId` when the user's household is created
+    userId: v.optional(v.string()),
     name: v.string(),
     description: v.optional(v.string()),
     emoji: v.optional(v.string()),
@@ -31,11 +58,13 @@ export default defineSchema({
     order: v.number(),
   })
     .index('by_user', ['userId'])
-    .index('by_user_and_order', ['userId', 'order']),
+    .index('by_household_and_order', ['householdId', 'order']),
 
-  // Ingredients
+  // Ingredients, shared by the household
   ingredients: defineTable({
-    userId: v.string(),
+    householdId: v.optional(v.id('households')),
+    // Owner from before households; moved to `householdId` when the user's household is created
+    userId: v.optional(v.string()),
     name: v.string(),
     categoryId: v.id('categories'),
     defaultUnit: v.optional(v.string()),
@@ -45,10 +74,11 @@ export default defineSchema({
     lastUsageAt: v.number(),
   })
     .index('by_user', ['userId'])
+    .index('by_household', ['householdId'])
     .index('by_category', ['categoryId'])
     .searchIndex('search_by_name', {
       searchField: 'name',
-      filterFields: ['userId'],
+      filterFields: ['householdId'],
       staged: false,
     }),
 

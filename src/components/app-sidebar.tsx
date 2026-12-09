@@ -1,5 +1,5 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
-import { BookOpen, Carrot, Home, Library, ListTodo, ShoppingCart } from 'lucide-react';
+import { BookOpen, Carrot, Home, Library, ListTodo, Settings, ShoppingCart } from 'lucide-react';
 import { useEffect } from 'react';
 import { Logo } from '@/components/logo';
 import { ModeToggle } from '@/components/mode-toggle';
@@ -106,6 +106,13 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Settings" className="data-[active=true]:[&>svg]:text-brand">
+              <Link to="/settings" activeProps={{ 'data-active': 'true' }} replace={open}>
+                <Settings /> Settings
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <ModeToggle />
           </SidebarMenuItem>

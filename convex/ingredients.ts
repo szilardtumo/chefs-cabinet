@@ -5,10 +5,12 @@ import { z } from 'zod';
 import { api } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import type { ActionCtx } from './_generated/server';
+import { requireInHousehold } from './households';
 import { createGoogleAI, GEMINI_MODELS } from './lib/ai';
-import { InvalidOperationError, NotFoundError } from './lib/errors';
-import { authenticatedAction, authenticatedMutation, authenticatedQuery, requireOwned } from './lib/helpers';
+import { InvalidOperationError } from './lib/errors';
+import { authenticatedAction, authenticatedMutation, authenticatedQuery } from './lib/helpers';
 import schema from './schema';
+import { getHouseholdId, requireHouseholdId } from './users';
 
 export type Ingredient = Doc<'ingredients'>;
 
@@ -24,9 +26,11 @@ export type IngredientWithCategory = Ingredient & {
 export const getAll = authenticatedQuery({
   args: {},
   handler: async (ctx) => {
+    const householdId = await getHouseholdId(ctx);
+    if (!householdId) return [];
     const ingredients = await ctx.db
       .query('ingredients')
-      .withIndex('by_user', (q) => q.eq('userId', ctx.userId))
+      .withIndex('by_household', (q) => q.eq('householdId', householdId))
       .collect();
 
     // Fetch category for each ingredient
@@ -55,7 +59,7 @@ export const getAll = authenticatedQuery({
 export const getByCategory = authenticatedQuery({
   args: { categoryId: v.id('categories') },
   handler: async (ctx, args) => {
-    await requireOwned(ctx, 'categories', args.categoryId);
+    await requireInHousehold(ctx, 'categories', args.categoryId);
     return await ctx.db
       .query('ingredients')
       .withIndex('by_category', (q) => q.eq('categoryId', args.categoryId))
@@ -73,16 +77,7 @@ export const getByCategory = authenticatedQuery({
 export const getById = authenticatedQuery({
   args: { id: v.id('ingredients') },
   handler: async (ctx, args) => {
-    const ingredient = await ctx.db.get(args.id);
-    if (!ingredient) {
-      throw new NotFoundError('ingredients', args.id);
-    }
-
-    if (ingredient.userId !== ctx.userId) {
-      // Do not expose the existence of the ingredient if it is not owned by the user
-      throw new NotFoundError('ingredients', args.id);
-    }
-
+    const ingredient = await requireInHousehold(ctx, 'ingredients', args.id);
     const category = await ctx.db.get(ingredient.categoryId);
 
     return { ...ingredient, category };
@@ -99,9 +94,11 @@ export const getById = authenticatedQuery({
 export const search = authenticatedQuery({
   args: { query: v.string() },
   handler: async (ctx, args) => {
+    const householdId = await getHouseholdId(ctx);
+    if (!householdId) return [];
     const allIngredients = await ctx.db
       .query('ingredients')
-      .withSearchIndex('search_by_name', (q) => q.search('name', args.query).eq('userId', ctx.userId))
+      .withSearchIndex('search_by_name', (q) => q.search('name', args.query).eq('householdId', householdId))
       .collect();
 
     return allIngredients;
@@ -116,17 +113,14 @@ export const search = authenticatedQuery({
  * @returns A promise that resolves to the ID of the created ingredient.
  */
 export const create = authenticatedMutation({
-  args: omit(schema.tables.ingredients.validator.fields, ['userId', 'usageScore', 'lastUsageAt']),
+  args: omit(schema.tables.ingredients.validator.fields, ['householdId', 'userId', 'usageScore', 'lastUsageAt']),
   handler: async (ctx, args) => {
-    // Verify category belongs to user
-    const category = await ctx.db.get(args.categoryId);
-    if (!category || category.userId !== ctx.userId) {
-      throw new NotFoundError('categories', args.categoryId);
-    }
+    const householdId = await requireHouseholdId(ctx);
+    await requireInHousehold(ctx, 'categories', args.categoryId);
 
     return await ctx.db.insert('ingredients', {
       ...args,
-      userId: ctx.userId,
+      householdId,
       usageScore: 0,
       lastUsageAt: Date.now(),
     });
@@ -294,22 +288,9 @@ export const update = authenticatedMutation({
     ...pick(schema.tables.ingredients.validator.fields, ['defaultUnit', 'notes', 'emoji'] as const),
   },
   handler: async (ctx, args) => {
-    const ingredient = await ctx.db.get(args.id);
-    if (!ingredient) {
-      throw new NotFoundError('ingredients', args.id);
-    }
-
-    if (ingredient.userId !== ctx.userId) {
-      // Do not expose the existence of the ingredient if it is not owned by the user
-      throw new NotFoundError('ingredients', args.id);
-    }
-
-    // If changing category, verify new category belongs to user
+    await requireInHousehold(ctx, 'ingredients', args.id);
     if (args.categoryId) {
-      const category = await ctx.db.get(args.categoryId);
-      if (!category || category.userId !== ctx.userId) {
-        throw new NotFoundError('categories', args.categoryId);
-      }
+      await requireInHousehold(ctx, 'categories', args.categoryId);
     }
 
     const { id, ...updates } = args;
@@ -329,15 +310,7 @@ export const update = authenticatedMutation({
 export const remove = authenticatedMutation({
   args: { id: v.id('ingredients') },
   handler: async (ctx, args) => {
-    const ingredient = await ctx.db.get(args.id);
-    if (!ingredient) {
-      throw new NotFoundError('ingredients', args.id);
-    }
-
-    if (ingredient.userId !== ctx.userId) {
-      // Do not expose the existence of the ingredient if it is not owned by the user
-      throw new NotFoundError('ingredients', args.id);
-    }
+    await requireInHousehold(ctx, 'ingredients', args.id);
 
     // Check if any recipes use this ingredient
     const recipeIngredient = await ctx.db
