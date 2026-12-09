@@ -5,10 +5,11 @@ import { useForm } from '@tanstack/react-form';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import type { FunctionReturnType } from 'convex/server';
 import { ChevronDown, ChevronUp, Edit, GripVertical, Plus, Repeat2, Trash2 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { CategoryTag } from '@/components/category-tag';
 import { IngredientCombobox } from '@/components/ingredient-combobox';
+import { ScopeToggle, useHousehold } from '@/components/scope';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,6 +52,8 @@ type RecipeFormProps = {
 export function RecipeForm({ mode, recipeId, initialValues, onSuccess, onCancel }: RecipeFormProps) {
   const { data: ingredients } = useSuspenseQuery(convexQuery(api.ingredients.getAll, {}));
 
+  const { defaultScopes } = useHousehold();
+  const [scope, setScope] = useState(defaultScopes.recipe);
   const { mutateAsync: createRecipe } = useMutation({
     mutationFn: useConvexAction(api.recipes.create),
   });
@@ -117,7 +120,7 @@ export function RecipeForm({ mode, recipeId, initialValues, onSuccess, onCancel 
         const data = serializeFormToRecipeInput(value, image);
 
         if (mode === 'create') {
-          const newRecipeId = await createRecipe(data);
+          const newRecipeId = await createRecipe({ ...data, scope });
 
           toast.success('Recipe created', {
             description: 'Your recipe has been created successfully.',
@@ -632,6 +635,11 @@ export function RecipeForm({ mode, recipeId, initialValues, onSuccess, onCancel 
 
       {/* Submit */}
       <div className="flex gap-2 justify-end">
+        {mode === 'create' && (
+          <div className="mr-auto">
+            <ScopeToggle value={scope} onChange={setScope} />
+          </div>
+        )}
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel

@@ -7,6 +7,7 @@ import { ArrowLeft, History, Link2, Pencil, Share2, ShoppingCart, Trash2 } from 
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { IngredientCartButton } from '@/components/ingredient-cart-button';
 import {
   RecipeInfoCard,
@@ -14,7 +15,9 @@ import {
   RecipeInstructionsCard,
   RecipeTitle,
 } from '@/components/recipe-details';
+import { ScopeToggle, scopeOf, useHousehold } from '@/components/scope';
 import { Button } from '@/components/ui/button';
+import { toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { AddToShoppingListDialog } from './-components/add-to-shopping-list-dialog';
 import { KeepScreenOnToggle } from './-components/keep-screen-on-toggle';
@@ -41,6 +44,12 @@ function RecipeDetailComponent() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [makePrivateOpen, setMakePrivateOpen] = useState(false);
+  const { myUserId } = useHousehold();
+  const { mutate: setScope } = useMutation({
+    mutationFn: useConvexMutation(api.recipes.setRecipeScope),
+    onError: toastError,
+  });
 
   const handleDelete = async () => {
     try {
@@ -75,6 +84,18 @@ function RecipeDetailComponent() {
               actions={
                 <>
                   <KeepScreenOnToggle />
+                  <ScopeToggle
+                    iconOnly
+                    value={scopeOf(recipe)}
+                    onChange={(scope) =>
+                      scope === 'private' ? setMakePrivateOpen(true) : setScope({ id: recipe._id, scope })
+                    }
+                    disabledReason={
+                      recipe.householdId && recipe.userId !== myUserId
+                        ? 'Only who added it can make it private'
+                        : undefined
+                    }
+                  />
                   <Button
                     variant="outline"
                     size="icon"
@@ -142,6 +163,14 @@ function RecipeDetailComponent() {
         onOpenChange={setShareOpen}
         recipeId={recipe._id}
         shareToken={recipe.shareToken}
+      />
+      <ConfirmDialog
+        open={makePrivateOpen}
+        onOpenChange={setMakePrivateOpen}
+        title="Make this recipe private?"
+        description="The other members of your household won't see it anymore."
+        confirmLabel="Make private"
+        onConfirm={() => setScope({ id: recipe._id, scope: 'private' })}
       />
       <ConfirmDeleteDialog
         open={deleteDialogOpen}

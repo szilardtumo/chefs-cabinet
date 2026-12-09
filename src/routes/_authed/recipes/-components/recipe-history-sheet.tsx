@@ -133,6 +133,7 @@ export function RecipeHistorySheet({
                     <TimelineSeparator />
                     <TimelineDate title={format(entry._creationTime, 'PPpp')}>
                       {formatDistanceToNow(entry._creationTime, { addSuffix: true })}
+                      {entry.editedByName && ` by ${entry.editedByName}`}
                     </TimelineDate>
                     <TimelineTitle className="flex items-center gap-1.5">
                       {entryTitle(entry, previous)}

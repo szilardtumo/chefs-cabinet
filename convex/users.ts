@@ -1,6 +1,9 @@
+import { literals } from 'convex-helpers/validators';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
-import { authenticatedMutation } from './lib/helpers';
+import { authenticatedMutation, authenticatedQuery } from './lib/helpers';
+import { scope } from './schema';
+import { DEFAULT_SCOPES } from './scopes';
 
 export function defaultHouseholdName(userName: string) {
   return `${userName.split(' ')[0]}'s household`;
@@ -72,5 +75,22 @@ export const sync = authenticatedMutation({
   args: {},
   handler: async (ctx) => {
     await ensureUser(ctx);
+  },
+});
+
+/** The signed-in user's settings, with the defaults filled in. */
+export const getSettings = authenticatedQuery({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getUser(ctx, ctx.userId);
+    return { defaultScopes: { ...DEFAULT_SCOPES, ...user?.defaultScopes } };
+  },
+});
+
+export const setDefaultScope = authenticatedMutation({
+  args: { kind: literals('recipe', 'shoppingItem'), scope },
+  handler: async (ctx, { kind, scope }) => {
+    const user = await ensureUser(ctx);
+    await ctx.db.patch(user._id, { defaultScopes: { ...user.defaultScopes, [kind]: scope } });
   },
 });

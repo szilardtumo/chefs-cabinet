@@ -27,3 +27,16 @@ export const migrateRecipeInstructionsToGroups = migrations.define({
     }
   },
 });
+
+/** Makes the items of the per-user shopping lists from before scopes private items of the list's owner. */
+export const moveShoppingItemsOffLists = migrations.define({
+  table: 'shoppingLists',
+  migrateOne: async (ctx, list) => {
+    const items = await ctx.db
+      .query('shoppingListItems')
+      .withIndex('by_list', (q) => q.eq('shoppingListId', list._id))
+      .collect();
+    for (const item of items) await ctx.db.patch(item._id, { userId: list.userId, shoppingListId: undefined });
+    await ctx.db.delete(list._id);
+  },
+});

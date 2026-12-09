@@ -2,13 +2,14 @@ import { v } from 'convex/values';
 import { groupBy, pick } from 'es-toolkit';
 import { isStorageId } from '@/lib/storage';
 import { query } from './_generated/server';
-import { authenticatedMutation, requireOwned } from './lib/helpers';
+import { authenticatedMutation } from './lib/helpers';
+import { requireVisible } from './scopes';
 
 /** Turns on the recipe's share link and returns its token; a recipe that is already shared keeps its token. */
 export const share = authenticatedMutation({
   args: { id: v.id('recipes') },
   handler: async (ctx, { id }) => {
-    const recipe = await requireOwned(ctx, 'recipes', id);
+    const recipe = await requireVisible(ctx, 'recipes', id);
     if (recipe.shareToken) return recipe.shareToken;
     const shareToken = crypto.randomUUID().replaceAll('-', '');
     await ctx.db.patch(id, { shareToken });
@@ -20,7 +21,7 @@ export const share = authenticatedMutation({
 export const stopSharing = authenticatedMutation({
   args: { id: v.id('recipes') },
   handler: async (ctx, { id }) => {
-    await requireOwned(ctx, 'recipes', id);
+    await requireVisible(ctx, 'recipes', id);
     await ctx.db.patch(id, { shareToken: undefined });
   },
 });

@@ -20,6 +20,9 @@ const recipeContent = {
   source: v.optional(v.string()),
 };
 
+/** A private row is visible to its `userId` only, a household row to every member of its `householdId`. */
+export const scope = literals('private', 'household');
+
 export default defineSchema({
   // One row per user, with the name and picture copied from Clerk
   users: defineTable({
@@ -27,6 +30,8 @@ export default defineSchema({
     name: v.string(),
     imageUrl: v.optional(v.string()),
     householdId: v.id('households'),
+    // The scope of new things when none is picked; unset keys use DEFAULT_SCOPES
+    defaultScopes: v.optional(v.object({ recipe: v.optional(scope), shoppingItem: v.optional(scope) })),
   })
     .index('by_user', ['userId'])
     .index('by_household', ['householdId']),
@@ -84,13 +89,16 @@ export default defineSchema({
 
   // Recipes
   recipes: defineTable({
+    // Who added it; a recipe without `householdId` is private to them
     userId: v.string(),
+    householdId: v.optional(v.id('households')),
     ...recipeContent,
     updatedAt: v.number(),
     // Set while the recipe can be opened by anyone through its share link
     shareToken: v.optional(v.string()),
   })
-    .index('by_user', ['userId'])
+    .index('by_user', ['userId', 'householdId'])
+    .index('by_household', ['householdId'])
     .index('by_image', ['image'])
     .index('by_share_token', ['shareToken']),
 
@@ -112,6 +120,8 @@ export default defineSchema({
   recipeHistories: defineTable({
     recipeId: v.id('recipes'),
     type: literals('created', 'edited'),
+    // The user who saved this version
+    editedBy: v.optional(v.string()),
     aiPrompt: v.optional(v.string()),
     ...recipeContent,
     // With the name each ingredient had at the time, so the entry still reads right after it is renamed or deleted
@@ -139,6 +149,7 @@ export default defineSchema({
   }).index('by_user', ['userId']),
 
   // Shopping Lists
+  // From before shopping items had a scope; `migrations:moveShoppingItemsOffLists` empties it
   shoppingLists: defineTable({
     userId: v.string(),
     name: v.string(),
@@ -150,7 +161,10 @@ export default defineSchema({
 
   // Shopping List Items
   shoppingListItems: defineTable({
-    shoppingListId: v.id('shoppingLists'),
+    // Who added it; an item without `householdId` is private to them. Unset only on items still on a list.
+    userId: v.optional(v.string()),
+    householdId: v.optional(v.id('households')),
+    shoppingListId: v.optional(v.id('shoppingLists')),
     ingredientId: v.id('ingredients'),
     recipeId: v.optional(v.id('recipes')),
     checked: v.boolean(),
@@ -158,8 +172,9 @@ export default defineSchema({
     notes: v.optional(v.string()),
     order: v.number(),
   })
+    .index('by_user', ['userId', 'householdId'])
+    .index('by_household', ['householdId'])
     .index('by_list', ['shoppingListId'])
-    .index('by_list_and_order', ['shoppingListId', 'order'])
     .index('by_ingredient', ['ingredientId']),
 
   // Extra to-do lists; the main list has no row

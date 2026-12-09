@@ -17,27 +17,19 @@ export const IngredientCartButton = ({ ingredientId }: { ingredientId: Id<'ingre
     mutationFn: useConvexMutation(api.shoppingListItems.removeByIngredient),
   });
 
-  const ingredient = shoppingList?.items?.find((item) => item.ingredientId === ingredientId)?.ingredient;
+  const ingredient = shoppingList.items.find((item) => item.ingredientId === ingredientId)?.ingredient;
 
   const isInShoppingList = !!ingredient;
 
   const handleToggleShoppingList = async () => {
-    if (!shoppingList?._id) return;
-
     try {
       if (isInShoppingList) {
-        await removeFromShoppingList({
-          shoppingListId: shoppingList._id,
-          ingredientId,
-        });
+        await removeFromShoppingList({ ingredientId });
         toast.success('Removed from shopping list', {
           description: `${ingredient.name} has been removed from your shopping list.`,
         });
       } else {
-        await addToShoppingList({
-          shoppingListId: shoppingList._id,
-          ingredientId: ingredientId,
-        });
+        await addToShoppingList({ ingredientId });
         toast.success('Added to shopping list', {
           description: `Item has been added to your shopping list.`,
         });

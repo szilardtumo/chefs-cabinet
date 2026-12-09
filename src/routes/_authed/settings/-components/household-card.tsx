@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { NameDialog } from '@/components/name-dialog';
+import { JoinQuestions } from '@/components/scope';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,6 +31,8 @@ export function HouseholdCard({ household }: { household: Household }) {
   const [confirm, setConfirm] = useState<{ action: 'leave' | 'remove' | 'transfer'; member?: Member }>();
   // Kept while the dialog closes, so its text doesn't change mid-animation
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [answers, setAnswers] = useState({ shareRecipes: true, shareShopping: true });
+  const isAlone = household.members.length === 1;
   const ask = (action: 'leave' | 'remove' | 'transfer', member?: Member) => {
     setConfirm({ action, member });
     setConfirmOpen(true);
@@ -61,8 +64,8 @@ export function HouseholdCard({ household }: { household: Household }) {
       <CardHeader>
         <CardTitle>{household.name}</CardTitle>
         <CardDescription>
-          Everyone in the household shares the ingredients and their categories. Recipes, the shopping list and to-dos
-          stay private.
+          Everyone in the household shares the ingredients and their categories, and sees the recipes and shopping items
+          marked as household. To-dos stay private.
         </CardDescription>
         {household.isOwner && (
           <CardAction>
@@ -110,6 +113,12 @@ export function HouseholdCard({ household }: { household: Household }) {
         {household.isOwner && (
           <div className="space-y-2">
             <p className="text-sm font-medium">Invite someone</p>
+            {isAlone && !inviteUrl && (
+              <>
+                <p className="text-sm text-muted-foreground">What the new member can see from the start:</p>
+                <JoinQuestions value={answers} onChange={setAnswers} />
+              </>
+            )}
             {inviteUrl ? (
               <>
                 <InputGroup>
@@ -136,7 +145,7 @@ export function HouseholdCard({ household }: { household: Household }) {
                   joins your household, so send it only to someone you cook with.
                 </p>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" disabled={isCreating} onClick={() => createInvite({})}>
+                  <Button variant="outline" size="sm" disabled={isCreating} onClick={() => createInvite(answers)}>
                     New link
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => cancelInvite({})}>
@@ -145,7 +154,7 @@ export function HouseholdCard({ household }: { household: Household }) {
                 </div>
               </>
             ) : (
-              <Button variant="outline" disabled={isCreating} onClick={() => createInvite({})}>
+              <Button variant="outline" disabled={isCreating} onClick={() => createInvite(answers)}>
                 Create invite link
               </Button>
             )}
@@ -173,14 +182,14 @@ export function HouseholdCard({ household }: { household: Household }) {
           leave: {
             title: 'Leave household?',
             description:
-              'You get a household of your own, with a copy of the ingredients. Your recipes and shopping list come with you.',
+              'You get a household of your own, with a copy of the ingredients and the household recipes. Your private recipes and shopping items come with you.',
             confirmLabel: 'Leave',
             onConfirm: () => leave({}),
           },
           remove: {
             title: `Remove ${confirm?.member?.name}?`,
             description:
-              'They get a household of their own, with a copy of the ingredients. Their recipes and shopping list go with them.',
+              'They get a household of their own, with a copy of the ingredients and the household recipes. Their private recipes and shopping items go with them.',
             confirmLabel: 'Remove',
             onConfirm: () => confirm?.member && removeMember({ userId: confirm.member.userId }),
           },

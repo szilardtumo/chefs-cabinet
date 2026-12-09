@@ -1,9 +1,13 @@
 import { DAY } from '@convex-dev/rate-limiter';
 import { v } from 'convex/values';
+import { isStorageId } from '@/lib/storage';
+import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import { NotFoundError, ValidationError } from './lib/errors';
 import { authenticatedMutation, authenticatedQuery } from './lib/helpers';
+import { recordRecipeHistory } from './recipeHistories';
+import { listVisible } from './scopes';
 import { defaultHouseholdName, ensureUser, getHouseholdId, getUser } from './users';
 
 const INVITE_LIFETIME = 7 * DAY;
@@ -36,6 +40,62 @@ async function requireOwnedHousehold(ctx: MutationCtx & { userId: string }) {
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The answers to "share my recipes" and "share my current shopping items", asked when someone joins. */
+const shareArgs = { shareRecipes: v.boolean(), shareShopping: v.boolean() };
+
+/**
+ * Applies the join answers to the user's things: their private recipes and shopping items, and those of `from`, their
+ * previous household, which were theirs alone. Shared things move into `into`; the others become private. For an owner
+ * who is still alone, `from` is `into`.
+ */
+async function bringThings(
+  ctx: MutationCtx & { userId: string },
+  into: Id<'households'>,
+  from: Id<'households'>,
+  share: { shareRecipes: boolean; shareShopping: boolean },
+) {
+  const { userId } = ctx;
+  const privateRecipes = share.shareRecipes
+    ? await ctx.db
+        .query('recipes')
+        .withIndex('by_user', (q) => q.eq('userId', userId).eq('householdId', undefined))
+        .collect()
+    : [];
+  const previousRecipes = await ctx.db
+    .query('recipes')
+    .withIndex('by_household', (q) => q.eq('householdId', from))
+    .collect();
+  for (const recipe of [...privateRecipes, ...previousRecipes]) {
+    await ctx.db.patch(recipe._id, share.shareRecipes ? { householdId: into } : { householdId: undefined, userId });
+  }
+
+  const privateItems = share.shareShopping
+    ? await ctx.db
+        .query('shoppingListItems')
+        .withIndex('by_user', (q) => q.eq('userId', userId).eq('householdId', undefined))
+        .collect()
+    : [];
+  const previousItems = await ctx.db
+    .query('shoppingListItems')
+    .withIndex('by_household', (q) => q.eq('householdId', from))
+    .collect();
+  // The list never shows an ingredient twice, so one the household already has is dropped
+  const onList = new Set(
+    share.shareShopping && from !== into
+      ? (
+          await ctx.db
+            .query('shoppingListItems')
+            .withIndex('by_household', (q) => q.eq('householdId', into))
+            .collect()
+        ).map((item) => item.ingredientId)
+      : [],
+  );
+  for (const item of [...privateItems, ...previousItems]) {
+    if (onList.has(item.ingredientId)) await ctx.db.delete(item._id);
+    else await ctx.db.patch(item._id, share.shareShopping ? { householdId: into } : { householdId: undefined, userId });
+  }
+}
 
 /**
  * The signed-in user's household with its members, and the open invite for its owner. `null` before the user's
@@ -84,11 +144,24 @@ export const rename = authenticatedMutation({
   },
 });
 
-/** Creates a new invite link for the household; the previous one stops working. */
+/**
+ * Creates a new invite link for the household; the previous one stops working. While the owner is alone, it also
+ * applies their answers to the join questions, so the joiner finds what the owner chose to share.
+ */
 export const createInvite = authenticatedMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { ...shareArgs },
+  handler: async (ctx, share) => {
     const household = await requireOwnedHousehold(ctx);
+    // Only the first link applies them; "New link" mustn't share again what the owner made private since
+    const hasInvite = (
+      await ctx.db
+        .query('invites')
+        .withIndex('by_household', (q) => q.eq('householdId', household._id))
+        .collect()
+    ).some((invite) => invite.expiresAt > Date.now());
+    if (!hasInvite && (await getMembers(ctx, household._id)).length === 1) {
+      await bringThings(ctx, household._id, household._id, share);
+    }
     await deleteInvites(ctx, household._id);
     const token = crypto.randomUUID().replaceAll('-', '');
     await ctx.db.insert('invites', {
@@ -153,9 +226,11 @@ export const getInvite = authenticatedQuery({
             .collect()
         : [],
     ]);
+    const recipes = await listVisible(ctx, 'recipes');
     return {
       status: 'ok' as const,
       ...details,
+      recipes: recipes.length,
       newIngredients: mine.filter((ingredient) => !theirs.some((other) => sameName(other.name, ingredient.name)))
         .length,
     };
@@ -164,11 +239,11 @@ export const getInvite = authenticatedQuery({
 
 /**
  * Joins the household of the invite. The user's ingredients and categories merge into the household's by name, and
- * their recipes and shopping list point at the household's ingredients afterwards; both stay private.
+ * their recipes and shopping items point at the household's ingredients afterwards, shared or private as they chose.
  */
 export const acceptInvite = authenticatedMutation({
-  args: { token: v.string() },
-  handler: async (ctx, { token }) => {
+  args: { token: v.string(), ...shareArgs },
+  handler: async (ctx, { token, ...share }) => {
     const invite = await findInvite(ctx, token);
     if (!invite) throw new ValidationError('This invite link is used or expired. Ask for a new one.');
     const user = await ensureUser(ctx);
@@ -178,6 +253,7 @@ export const acceptInvite = authenticatedMutation({
     }
 
     await mergeKitchen(ctx, user.householdId, invite.householdId);
+    await bringThings(ctx, invite.householdId, user.householdId, share);
     await deleteInvites(ctx, user.householdId);
     await ctx.db.delete(user.householdId);
     await ctx.db.patch(user._id, { householdId: invite.householdId });
@@ -280,8 +356,8 @@ async function mergeKitchen(ctx: MutationCtx, from: Id<'households'>, into: Id<'
 }
 
 /**
- * Moves a member into a new household of their own, with a copy of the household's categories and ingredients. Their
- * recipes and shopping list point at the copies afterwards.
+ * Moves a member into a new household of their own, with a copy of the household's categories, ingredients and
+ * recipes. Their private recipes and shopping items point at the copies afterwards; the household's items stay.
  */
 async function splitOff(ctx: MutationCtx, member: Doc<'users'>) {
   const source = await householdKitchen(ctx, member.householdId);
@@ -310,28 +386,48 @@ async function splitOff(ctx: MutationCtx, member: Doc<'users'>) {
     const ingredientId = ingredientIds.get(doc.ingredientId);
     if (ingredientId) await ctx.db.patch(doc._id, { ingredientId });
   };
-  const recipes = await ctx.db
+  const householdRecipes = await ctx.db
     .query('recipes')
-    .withIndex('by_user', (q) => q.eq('userId', member.userId))
+    .withIndex('by_household', (q) => q.eq('householdId', member.householdId))
     .collect();
-  for (const recipe of recipes) {
+  for (const { _id, _creationTime, shareToken, image, ...recipe } of householdRecipes) {
+    // A stored image gets its own copy, since deleting a recipe deletes its file
+    const recipeId = await ctx.db.insert('recipes', {
+      ...recipe,
+      image: isStorageId(image) ? undefined : image,
+      userId: member.userId,
+      householdId,
+    });
+    if (isStorageId(image)) await ctx.scheduler.runAfter(0, internal.recipes.copyImage, { recipeId, image });
+    const rows = await ctx.db
+      .query('recipeIngredients')
+      .withIndex('by_recipe', (q) => q.eq('recipeId', _id))
+      .collect();
+    for (const { _id: rowId, _creationTime: rowTime, ...row } of rows) {
+      await ctx.db.insert('recipeIngredients', {
+        ...row,
+        recipeId,
+        ingredientId: ingredientIds.get(row.ingredientId) ?? row.ingredientId,
+      });
+    }
+    await recordRecipeHistory(ctx, recipeId, 'created', member.userId);
+  }
+  const privateRecipes = await ctx.db
+    .query('recipes')
+    .withIndex('by_user', (q) => q.eq('userId', member.userId).eq('householdId', undefined))
+    .collect();
+  for (const recipe of privateRecipes) {
     const rows = await ctx.db
       .query('recipeIngredients')
       .withIndex('by_recipe', (q) => q.eq('recipeId', recipe._id))
       .collect();
     for (const row of rows) await repoint(row);
   }
-  const lists = await ctx.db
-    .query('shoppingLists')
-    .withIndex('by_user', (q) => q.eq('userId', member.userId))
+  const privateItems = await ctx.db
+    .query('shoppingListItems')
+    .withIndex('by_user', (q) => q.eq('userId', member.userId).eq('householdId', undefined))
     .collect();
-  for (const list of lists) {
-    const items = await ctx.db
-      .query('shoppingListItems')
-      .withIndex('by_list', (q) => q.eq('shoppingListId', list._id))
-      .collect();
-    for (const item of items) await repoint(item);
-  }
+  for (const item of privateItems) await repoint(item);
 
   await ctx.db.patch(member._id, { householdId });
 }

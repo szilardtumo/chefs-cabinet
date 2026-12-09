@@ -4,6 +4,7 @@ import { requireInHousehold } from './households';
 import { NotFoundError } from './lib/errors';
 import { authenticatedMutation } from './lib/helpers';
 import schema from './schema';
+import { requireVisible } from './scopes';
 
 /**
  * Adds an ingredient to a recipe for the currently authenticated user.
@@ -24,12 +25,7 @@ export const add = authenticatedMutation({
     group: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    // Verify user owns the recipe
-    const recipe = await ctx.db.get(args.recipeId);
-    if (!recipe || recipe.userId !== ctx.userId) {
-      // Do not expose the existence of the recipe if it is not owned by the user
-      throw new NotFoundError('recipes', args.recipeId);
-    }
+    await requireVisible(ctx, 'recipes', args.recipeId);
     await requireInHousehold(ctx, 'ingredients', args.ingredientId);
 
     // Get current max order
@@ -68,12 +64,7 @@ export const update = authenticatedMutation({
       throw new NotFoundError('recipeIngredients', args.id);
     }
 
-    // Verify user owns the recipe
-    const recipe = await ctx.db.get(recipeIngredient.recipeId);
-    if (!recipe || recipe.userId !== ctx.userId) {
-      // Do not expose the existence of the recipe ingredient if it is not owned by the user
-      throw new NotFoundError('recipe', recipe?._id);
-    }
+    await requireVisible(ctx, 'recipes', recipeIngredient.recipeId);
 
     const { id, ...updates } = args;
     await ctx.db.patch(id, updates);
@@ -97,12 +88,7 @@ export const remove = authenticatedMutation({
       throw new NotFoundError('recipeIngredients', args.id);
     }
 
-    // Verify user owns the recipe
-    const recipe = await ctx.db.get(recipeIngredient.recipeId);
-    if (!recipe || recipe.userId !== ctx.userId) {
-      // Do not expose the existence of the recipe ingredient if it is not owned by the user
-      throw new NotFoundError('recipe', recipe?._id);
-    }
+    await requireVisible(ctx, 'recipes', recipeIngredient.recipeId);
 
     await ctx.db.delete(args.id);
 
@@ -122,12 +108,7 @@ export const reorder = authenticatedMutation({
     recipeIngredientIds: v.array(v.id('recipeIngredients')),
   },
   handler: async (ctx, args) => {
-    // Verify user owns the recipe
-    const recipe = await ctx.db.get(args.recipeId);
-    if (!recipe || recipe.userId !== ctx.userId) {
-      // Do not expose the existence of the recipe if it is not owned by the user
-      throw new NotFoundError('recipe', args.recipeId);
-    }
+    await requireVisible(ctx, 'recipes', args.recipeId);
 
     // Verify all recipe ingredients belong to the recipe
     for (const recipeIngredientId of args.recipeIngredientIds) {

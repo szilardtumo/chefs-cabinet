@@ -3,7 +3,9 @@ import { convexQuery, useConvexMutation } from '@convex-dev/react-query';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Users } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { JoinQuestions } from '@/components/scope';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
@@ -18,6 +20,7 @@ function InviteComponent() {
   const { token } = Route.useParams();
   const navigate = useNavigate();
   const { data: invite } = useSuspenseQuery(convexQuery(api.households.getInvite, { token }));
+  const [answers, setAnswers] = useState({ shareRecipes: true, shareShopping: true });
   const {
     mutate: accept,
     isPending,
@@ -48,7 +51,7 @@ function InviteComponent() {
         invite.status === 'ok' &&
         `${invite.ownerName} invited you to cook together. You'll share one list of ingredients and categories: ${
           invite.newIngredients === 1 ? '1 ingredient' : `${invite.newIngredients} ingredients`
-        } of yours will be added to theirs, and those with the same name will be merged. Your recipes, shopping list and to-dos stay private.`,
+        } of yours will be added to theirs, and those with the same name will be merged. Choose what else to share; your to-dos stay private.`,
     },
   }[invite.status];
 
@@ -62,6 +65,7 @@ function InviteComponent() {
         <EmptyDescription>{message.description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
+        {invite.status === 'ok' && <JoinQuestions value={answers} onChange={setAnswers} recipeCount={invite.recipes} />}
         <div className="flex gap-2">
           {invite.status === 'ok' ? (
             <>
@@ -71,7 +75,7 @@ function InviteComponent() {
               <Button
                 onClick={() =>
                   accept(
-                    { token },
+                    { token, ...answers },
                     {
                       onSuccess: () => {
                         toast.success(`You joined ${name}`);

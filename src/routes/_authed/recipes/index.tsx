@@ -5,6 +5,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { BookOpen, ChevronDown, Pencil, Plus, Search, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { RecipeCard } from '@/components/recipe-card';
+import { ScopeFilter, useScopeFilter } from '@/components/scope';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -24,12 +25,11 @@ export const Route = createFileRoute('/_authed/recipes/')({
 function RecipesComponent() {
   const { data: recipes } = useSuspenseQuery(convexQuery(api.recipes.getAll, {}));
   const [searchQuery, setSearchQuery] = useState('');
+  const { filter, setFilter, matches } = useScopeFilter('recipe');
 
-  // Filter recipes
-  const filteredRecipes = recipes?.filter((recipe) => {
-    const matchesSearch = recipe.title.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSearch;
-  });
+  const filteredRecipes = recipes.filter(
+    (recipe) => recipe.title.toLowerCase().includes(searchQuery.toLowerCase()) && matches(recipe),
+  );
 
   return (
     <div className="space-y-6">
@@ -66,7 +66,8 @@ function RecipesComponent() {
 
       {/* Search */}
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="pt-6 space-y-4">
+          <ScopeFilter value={filter} onChange={setFilter} />
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input

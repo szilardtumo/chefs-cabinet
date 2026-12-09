@@ -319,7 +319,9 @@ export const remove = authenticatedMutation({
       .first();
 
     if (recipeIngredient) {
-      throw new InvalidOperationError('Cannot delete ingredient used in recipes');
+      throw new InvalidOperationError(
+        "Can't delete an ingredient that a recipe uses, maybe a household member's private recipe",
+      );
     }
 
     // Delete all shopping list items that reference this ingredient

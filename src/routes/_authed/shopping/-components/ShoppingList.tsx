@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { CheckListItem } from '@/components/check-list-item';
 import { IngredientCombobox } from '@/components/ingredient-combobox';
+import { ScopeFilter, ScopeMark, ScopeMenuItems, ScopeToggle, useScopeFilter } from '@/components/scope';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,13 +28,19 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { toastError } from '@/lib/toast';
 import { IngredientDialog } from '../../ingredients/-components/ingredient-dialog';
 import { ShoppingItemNotesDialog } from './ShoppingItemNotesDialog';
 
-type ShoppingListData = NonNullable<FunctionReturnType<typeof api.shoppingLists.get>>;
+type ShoppingListData = FunctionReturnType<typeof api.shoppingLists.get>;
 
 /** The list's add field, actions and items, shared by the shopping page and the dashboard. */
 export function ShoppingList({ list }: { list: ShoppingListData }) {
+  const { scope, setScope, filter, setFilter, matches } = useScopeFilter('shoppingItem');
+  const { mutate: setItemScope } = useMutation({
+    mutationFn: useConvexMutation(api.shoppingListItems.setScope),
+    onError: toastError,
+  });
   const { mutateAsync: addItem } = useMutation({
     mutationFn: useConvexMutation(api.shoppingListItems.add),
   });
@@ -83,10 +90,7 @@ export function ShoppingList({ list }: { list: ShoppingListData }) {
 
   const handleAddIngredient = async (ingredientId: Id<'ingredients'>) => {
     try {
-      const itemId = await addItem({
-        shoppingListId: list._id,
-        ingredientId,
-      });
+      const itemId = await addItem({ ingredientId, scope });
       if (itemId) {
         toast.success('Ingredient added', {
           description: 'The ingredient has been added to your list.',
@@ -133,7 +137,7 @@ export function ShoppingList({ list }: { list: ShoppingListData }) {
 
   const handleClearChecked = async () => {
     try {
-      const count = await clearChecked({ shoppingListId: list._id });
+      const count = await clearChecked({});
       toast.success('Items cleared', {
         description: `Removed ${count} checked items from your list.`,
       });
@@ -145,18 +149,24 @@ export function ShoppingList({ list }: { list: ShoppingListData }) {
   };
 
   // Sort items: unchecked first, then skipped, then checked — each group sorted by category name
-  const sortedItems = sortBy(list.items, [
+  const sortedItems = sortBy(list.items.filter(matches), [
     (item) => (item.checked ? 2 : item.skipped ? 1 : 0),
     (item) => item.category?.name || 'Other',
   ]);
 
   return (
     <div className="space-y-6">
-      <IngredientCombobox
-        selectedItems={list.items.map((item) => item.ingredientId)}
-        onSelect={handleAddIngredient}
-        onCreate={handleCreateIngredient}
-      />
+      <ScopeFilter value={filter} onChange={setFilter} />
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-0 flex-1">
+          <IngredientCombobox
+            selectedItems={list.items.map((item) => item.ingredientId)}
+            onSelect={handleAddIngredient}
+            onCreate={handleCreateIngredient}
+          />
+        </div>
+        <ScopeToggle value={scope} onChange={setScope} iconOnly />
+      </div>
       {/* Actions */}
       <AlertDialog>
         <AlertDialogTrigger asChild>
@@ -201,12 +211,15 @@ export function ShoppingList({ list }: { list: ShoppingListData }) {
                 title={item.ingredient?.name}
                 notes={[item.notes, item.ingredient?.notes].filter(Boolean).join(', ')}
                 trailing={
-                  item.category && (
-                    <Badge variant="secondary" className="line-clamp-1">
-                      {item.category.emoji && <span className="mr-1">{item.category.emoji}</span>}
-                      {item.category.name}
-                    </Badge>
-                  )
+                  <>
+                    {item.category && (
+                      <Badge variant="secondary" className="line-clamp-1">
+                        {item.category.emoji && <span className="mr-1">{item.category.emoji}</span>}
+                        {item.category.name}
+                      </Badge>
+                    )}
+                    <ScopeMark row={item} />
+                  </>
                 }
                 menu={
                   <>
@@ -238,6 +251,7 @@ export function ShoppingList({ list }: { list: ShoppingListData }) {
                     >
                       <NotebookPen /> {item.notes ? 'Edit' : 'Add'} notes
                     </DropdownMenuItem>
+                    <ScopeMenuItems row={item} onChange={(scope) => setItemScope({ id: item._id, scope })} />
                     <DropdownMenuItem onSelect={() => handleRemoveItem(item._id)}>
                       <Trash /> Remove
                     </DropdownMenuItem>

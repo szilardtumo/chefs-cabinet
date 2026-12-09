@@ -27,6 +27,7 @@ import type * as recipeIngredients from "../recipeIngredients.js";
 import type * as recipeLinks from "../recipeLinks.js";
 import type * as recipes from "../recipes.js";
 import type * as recipesAi from "../recipesAi.js";
+import type * as scopes from "../scopes.js";
 import type * as seed from "../seed.js";
 import type * as shoppingListItems from "../shoppingListItems.js";
 import type * as shoppingLists from "../shoppingLists.js";
@@ -70,6 +71,7 @@ declare const fullApi: ApiFromModules<{
   recipeLinks: typeof recipeLinks;
   recipes: typeof recipes;
   recipesAi: typeof recipesAi;
+  scopes: typeof scopes;
   seed: typeof seed;
   shoppingListItems: typeof shoppingListItems;
   shoppingLists: typeof shoppingLists;

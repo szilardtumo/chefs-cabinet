@@ -1,9 +1,10 @@
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
-import { convexQuery, useConvexMutation } from '@convex-dev/react-query';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useConvexMutation } from '@convex-dev/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ScopeToggle, useHousehold } from '@/components/scope';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,10 +23,8 @@ type AddToShoppingListDialogProps = {
 };
 
 export function AddToShoppingListDialog({ open, onOpenChange, recipeId, recipeTitle }: AddToShoppingListDialogProps) {
-  const { data: list } = useSuspenseQuery(convexQuery(api.shoppingLists.get, {}));
-  const { mutateAsync: createDefault } = useMutation({
-    mutationFn: useConvexMutation(api.shoppingLists.createDefault),
-  });
+  const { defaultScopes } = useHousehold();
+  const [scope, setScope] = useState(defaultScopes.shoppingItem);
   const { mutateAsync: addFromRecipe } = useMutation({
     mutationFn: useConvexMutation(api.shoppingListItems.addFromRecipe),
   });
@@ -35,18 +34,7 @@ export function AddToShoppingListDialog({ open, onOpenChange, recipeId, recipeTi
     try {
       setIsAdding(true);
 
-      // Get or create the user's single shopping list
-      let listId: Id<'shoppingLists'>;
-      if (list?._id) {
-        listId = list._id;
-      } else {
-        listId = await createDefault({});
-      }
-
-      const itemIds = await addFromRecipe({
-        shoppingListId: listId,
-        recipeId,
-      });
+      const itemIds = await addFromRecipe({ recipeId, scope });
 
       toast.success('Added to shopping list', {
         // Ingredients already on the list are skipped
@@ -72,6 +60,7 @@ export function AddToShoppingListDialog({ open, onOpenChange, recipeId, recipeTi
           <DialogTitle>Add to Shopping List</DialogTitle>
           <DialogDescription>Add all ingredients from "{recipeTitle}" to your shopping list</DialogDescription>
         </DialogHeader>
+        <ScopeToggle value={scope} onChange={setScope} />
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

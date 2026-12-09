@@ -5,12 +5,13 @@ import { isStorageId } from '@/lib/storage';
 import { api, internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import type { ActionCtx, MutationCtx } from './_generated/server';
-import { internalMutation } from './_generated/server';
+import { internalAction, internalMutation } from './_generated/server';
 import { requireInHousehold } from './households';
 import { NotFoundError } from './lib/errors';
 import { authenticatedAction, authenticatedMutation, authenticatedQuery } from './lib/helpers';
 import { recordRecipeHistory } from './recipeHistories';
-import schema from './schema';
+import schema, { scope } from './schema';
+import { isHouseholdScope, listVisible, requireVisible, setScope } from './scopes';
 import { requireUnclaimedStorage } from './storage';
 
 /**
@@ -21,10 +22,7 @@ import { requireUnclaimedStorage } from './storage';
 export const getAll = authenticatedQuery({
   args: {},
   handler: async (ctx) => {
-    const recipes = await ctx.db
-      .query('recipes')
-      .withIndex('by_user', (q) => q.eq('userId', ctx.userId))
-      .collect();
+    const recipes = await listVisible(ctx, 'recipes');
 
     // Get image URLs if they exist
     const recipesWithImages = await Promise.all(
@@ -75,15 +73,7 @@ export const getById = authenticatedQuery({
   args: { id: v.id('recipes') },
   returns: recipeWithDetails,
   handler: async (ctx, args) => {
-    const recipe = await ctx.db.get(args.id);
-    if (!recipe) {
-      throw new NotFoundError('recipes', args.id);
-    }
-
-    if (recipe.userId !== ctx.userId) {
-      // Do not expose the existence of the recipe if it is not owned by the user
-      throw new NotFoundError('recipes', args.id);
-    }
+    const recipe = await requireVisible(ctx, 'recipes', args.id);
 
     let imageUrl: string | undefined;
     if (recipe.image) {
@@ -122,7 +112,7 @@ export const getById = authenticatedQuery({
 const recipeIngredientSchema = v.object(omit(schema.tables.recipeIngredients.validator.fields, ['recipeId', 'order']));
 
 const recipeSchema = v.object({
-  ...omit(schema.tables.recipes.validator.fields, ['userId', 'image', 'updatedAt', 'shareToken']),
+  ...omit(schema.tables.recipes.validator.fields, ['userId', 'householdId', 'image', 'updatedAt', 'shareToken']),
   // Callers use null to clear the existing image.
   image: v.optional(v.union(v.id('_storage'), v.string(), v.null())),
   ingredients: v.array(recipeIngredientSchema),
@@ -190,13 +180,17 @@ export const createRecipeMutation = internalMutation({
   args: {
     ...recipeSchema.fields,
     userId: v.string(),
+    scope: v.optional(scope),
   },
   handler: async (ctx, args) => {
-    const { aiPrompt, ingredients, ...recipeData } = args;
-    await validateRecipeInput({ ...ctx, userId: args.userId }, args);
+    const { aiPrompt, ingredients, scope, ...recipeData } = args;
+    const authed = { ...ctx, userId: args.userId };
+    const { user, isHousehold } = await isHouseholdScope(authed, 'recipe', scope);
+    await validateRecipeInput(authed, args);
 
     const recipeId = await ctx.db.insert('recipes', {
       ...recipeData,
+      householdId: isHousehold ? user.householdId : undefined,
       updatedAt: Date.now(),
       image: recipeData.image ?? undefined,
     });
@@ -209,7 +203,7 @@ export const createRecipeMutation = internalMutation({
       });
     }
 
-    await recordRecipeHistory(ctx, recipeId, 'created', aiPrompt);
+    await recordRecipeHistory(ctx, recipeId, 'created', args.userId, aiPrompt);
     return recipeId;
   },
 });
@@ -225,6 +219,7 @@ export const createRecipeMutation = internalMutation({
 export const create = authenticatedAction({
   args: {
     ...recipeSchema.fields,
+    scope: v.optional(scope),
     ingredients: v.array(
       v.object({
         ...recipeIngredientSchema.fields,
@@ -253,15 +248,14 @@ export const updateRecipeMutation = internalMutation({
   args: {
     ...recipeSchema.fields,
     id: v.id('recipes'),
+    editedBy: v.string(),
   },
   handler: async (ctx, args): Promise<Id<'recipes'>> => {
-    const { id, aiPrompt, ingredients, ...updates } = args;
+    const { id, aiPrompt, ingredients, editedBy, ...updates } = args;
 
-    const recipe = await ctx.db.get(id);
-    if (!recipe) {
-      throw new NotFoundError('recipes', id);
-    }
-    await validateRecipeInput({ ...ctx, userId: recipe.userId }, args, id);
+    const editor = { ...ctx, userId: editedBy };
+    const recipe = await requireVisible(editor, 'recipes', id);
+    await validateRecipeInput(editor, args, id);
 
     // Handle recipe ingredients
     const existingRecipeIngredients = await ctx.db
@@ -293,11 +287,12 @@ export const updateRecipeMutation = internalMutation({
       ...updates,
       image: updates.image ?? undefined,
       userId: recipe.userId,
+      householdId: recipe.householdId,
       shareToken: recipe.shareToken,
       updatedAt: Date.now(),
     });
 
-    await recordRecipeHistory(ctx, id, 'edited', aiPrompt);
+    await recordRecipeHistory(ctx, id, 'edited', editedBy, aiPrompt);
     return id;
   },
 });
@@ -337,6 +332,7 @@ export const update = authenticatedAction({
       id,
       ...recipeUpdates,
       ingredients: recipeIngredients,
+      editedBy: ctx.userId,
     });
 
     return id;
@@ -351,15 +347,7 @@ export const update = authenticatedAction({
 export const remove = authenticatedMutation({
   args: { id: v.id('recipes') },
   handler: async (ctx, args) => {
-    const recipe = await ctx.db.get(args.id);
-    if (!recipe) {
-      throw new NotFoundError('recipes', args.id);
-    }
-
-    if (recipe.userId !== ctx.userId) {
-      // Do not expose the existence of the recipe if it is not owned by the user
-      throw new NotFoundError('recipes', args.id);
-    }
+    const recipe = await requireVisible(ctx, 'recipes', args.id);
 
     // Delete associated recipe ingredients
     const recipeIngredients = await ctx.db
@@ -386,5 +374,31 @@ export const remove = authenticatedMutation({
     if (recipe.image && isStorageId(recipe.image)) {
       await ctx.storage.delete(recipe.image);
     }
+  },
+});
+
+/** Shares a recipe with the household, or makes it private again. */
+export const setRecipeScope = authenticatedMutation({
+  args: { id: v.id('recipes'), scope },
+  handler: async (ctx, { id, scope }) => {
+    await setScope(ctx, 'recipes', id, scope);
+  },
+});
+
+/** Gives a copied recipe its own copy of the original's stored image. */
+export const copyImage = internalAction({
+  args: { recipeId: v.id('recipes'), image: v.id('_storage') },
+  handler: async (ctx, { recipeId, image }) => {
+    const blob = await ctx.storage.get(image);
+    if (blob) await ctx.runMutation(internal.recipes.setImage, { recipeId, image: await ctx.storage.store(blob) });
+  },
+});
+
+export const setImage = internalMutation({
+  args: { recipeId: v.id('recipes'), image: v.id('_storage') },
+  handler: async (ctx, { recipeId, image }) => {
+    // The user may have set another image while the copy was made
+    if ((await ctx.db.get(recipeId))?.image === undefined) await ctx.db.patch(recipeId, { image });
+    else await ctx.storage.delete(image);
   },
 });

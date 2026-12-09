@@ -1,4 +1,5 @@
 import type { QueryCtx } from '../_generated/server';
+import { listVisible } from '../scopes';
 import { getUser } from '../users';
 
 /** The lists of the user's data an action can ask the model to pick from. */
@@ -10,12 +11,7 @@ export type Library = Awaited<ReturnType<typeof loadLibrary>>;
 export async function loadLibrary(ctx: QueryCtx, userId: string, parts: string[]) {
   const load = <T>(part: string, query: () => Promise<T[]>) => (parts.includes(part) ? query() : Promise.resolve([]));
   const [recipes, books, ingredients, todoLists] = await Promise.all([
-    load('recipes', () =>
-      ctx.db
-        .query('recipes')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .collect(),
-    ),
+    load('recipes', () => listVisible({ ...ctx, userId }, 'recipes')),
     load('books', () =>
       ctx.db
         .query('books')

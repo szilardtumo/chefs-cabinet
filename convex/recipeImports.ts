@@ -3,7 +3,9 @@ import { isStorageId } from '@/lib/storage';
 import { internalMutation, internalQuery } from './_generated/server';
 import { NotFoundError, ValidationError } from './lib/errors';
 import { authenticatedMutation, authenticatedQuery, requireOwned } from './lib/helpers';
+import { isVisible } from './scopes';
 import { requireUnclaimedStorage } from './storage';
+import { getHouseholdId } from './users';
 
 /**
  * Retrieves the imports of the currently authenticated user that weren't dismissed yet, newest first,
@@ -12,6 +14,7 @@ import { requireUnclaimedStorage } from './storage';
 export const getAll = authenticatedQuery({
   args: {},
   handler: async (ctx) => {
+    const householdId = await getHouseholdId(ctx);
     const imports = await ctx.db
       .query('recipeImports')
       .withIndex('by_user', (q) => q.eq('userId', ctx.userId))
@@ -20,7 +23,9 @@ export const getAll = authenticatedQuery({
 
     const withDetails = await Promise.all(
       imports.map(async (recipeImport) => {
-        const recipe = recipeImport.recipeId ? await ctx.db.get(recipeImport.recipeId) : null;
+        const found = recipeImport.recipeId ? await ctx.db.get(recipeImport.recipeId) : null;
+        // The recipe stays in the household when the user leaves it
+        const recipe = found && isVisible(found, ctx.userId, householdId) ? found : null;
         const photoUrls = await Promise.all(recipeImport.images.map((image) => ctx.storage.getUrl(image)));
         return {
           ...recipeImport,

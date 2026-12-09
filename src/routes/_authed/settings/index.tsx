@@ -2,6 +2,7 @@ import { api } from '@convex/_generated/api';
 import { convexQuery } from '@convex-dev/react-query';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { DefaultScopesCard } from './-components/default-scopes-card';
 import { HouseholdCard } from './-components/household-card';
 
 export const Route = createFileRoute('/_authed/settings/')({
@@ -19,7 +20,10 @@ function SettingsComponent() {
         <p className="text-muted-foreground">Who you share your kitchen with</p>
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <div className="space-y-6">{household && <HouseholdCard household={household} />}</div>
+        <div className="space-y-6">
+          {household && <HouseholdCard household={household} />}
+          <DefaultScopesCard />
+        </div>
       </div>
     </div>
   );

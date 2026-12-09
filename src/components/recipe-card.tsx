@@ -1,6 +1,7 @@
 import type { Id } from '@convex/_generated/dataModel';
 import { Link } from '@tanstack/react-router';
 import { BookOpen, Clock, Users } from 'lucide-react';
+import { ScopeMark } from '@/components/scope';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -13,6 +14,8 @@ type Recipe = {
   cookingTime?: number;
   servings?: number;
   tags?: string[];
+  userId: string;
+  householdId?: Id<'households'>;
 };
 
 type RecipeCardProps = {
@@ -30,8 +33,9 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
             <BookOpen className="h-12 w-12 text-muted-foreground" />
           </div>
         )}
-        <CardHeader>
+        <CardHeader className="flex items-start justify-between gap-2">
           <CardTitle className="line-clamp-2">{recipe.title}</CardTitle>
+          <ScopeMark row={recipe} />
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground line-clamp-2">{recipe.description}</p>
