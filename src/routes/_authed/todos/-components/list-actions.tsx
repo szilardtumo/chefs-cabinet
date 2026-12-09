@@ -6,6 +6,7 @@ import { MoreHorizontal, Pencil, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
+import { ScopeMenuItems } from '@/components/scope';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -21,6 +22,10 @@ export function ListActions({ list, onDeleted }: { list: TodoList; onDeleted: ()
   const { mutateAsync: removeList } = useMutation({ mutationFn: useConvexMutation(api.todoLists.remove) });
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const { mutate: setListScope } = useMutation({
+    mutationFn: useConvexMutation(api.todoLists.setListScope),
+    onError: toastError,
+  });
 
   const handleDelete = async () => {
     try {
@@ -44,6 +49,7 @@ export function ListActions({ list, onDeleted }: { list: TodoList; onDeleted: ()
           <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
             <Pencil /> Rename
           </DropdownMenuItem>
+          <ScopeMenuItems row={list} onChange={(scope) => setListScope({ id: list._id, scope })} />
           <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
             <Trash /> Delete
           </DropdownMenuItem>

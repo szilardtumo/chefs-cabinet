@@ -11,6 +11,8 @@ import { toastError } from '@/lib/toast';
 const KINDS = [
   { kind: 'recipe', label: 'New recipes' },
   { kind: 'shoppingItem', label: 'New shopping items' },
+  { kind: 'todo', label: 'New to-dos on the main list' },
+  { kind: 'todoList', label: 'New to-do lists' },
 ] as const;
 
 export function DefaultScopesCard() {

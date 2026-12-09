@@ -95,6 +95,17 @@ async function bringThings(
     if (onList.has(item.ingredientId)) await ctx.db.delete(item._id);
     else await ctx.db.patch(item._id, share.shareShopping ? { householdId: into } : { householdId: undefined, userId });
   }
+
+  // To-dos aren't asked about: those of the previous household, or of the owner while alone, become private
+  const lists = await ctx.db
+    .query('todoLists')
+    .withIndex('by_household', (q) => q.eq('householdId', from))
+    .collect();
+  const todos = await ctx.db
+    .query('todos')
+    .withIndex('by_household_list_and_completedAt', (q) => q.eq('householdId', from))
+    .collect();
+  for (const row of [...lists, ...todos]) await ctx.db.patch(row._id, { householdId: undefined, userId });
 }
 
 /**

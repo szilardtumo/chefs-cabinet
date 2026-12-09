@@ -19,6 +19,12 @@ export const addTodos = defineVoiceAction({
   schema: z
     .array(
       z.object({
+        scope: z
+          .enum(['private', 'household'])
+          .nullable()
+          .describe(
+            'Only for the main list, when the user names who it is for: "private" for "only for me", "household" for "for the household", "for everyone". Otherwise null',
+          ),
         listId: z
           .string()
           .nullable()
@@ -35,10 +41,10 @@ export const addTodos = defineVoiceAction({
     await attempt('Could not add the to-dos', async () => {
       const ids: Id<'todos'>[] = [];
       try {
-        for (const { listId, ...todo } of output) {
+        for (const { listId, scope, ...todo } of output) {
           // An id the model made up counts as no list, so the to-do goes to the main list
           const list = library.todoLists.find((l) => l._id === listId);
-          ids.push(await ctx.runMutation(api.todos.add, { ...todo, listId: list?._id }));
+          ids.push(await ctx.runMutation(api.todos.add, { ...todo, listId: list?._id, scope: scope ?? undefined }));
         }
       } catch (error) {
         // The to-dos added before the failure stay on the list, so they get their own line with Undo

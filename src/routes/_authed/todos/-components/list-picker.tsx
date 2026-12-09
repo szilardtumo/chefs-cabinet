@@ -1,7 +1,8 @@
 import type { Id } from '@convex/_generated/dataModel';
 import type { TodoList } from '@convex/todoLists';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown, Lock, Plus, Users } from 'lucide-react';
 import { useState } from 'react';
+import { useHousehold } from '@/components/scope';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -26,6 +27,7 @@ type ListPickerProps = {
  */
 export function ListPicker({ lists, list, onSelect }: ListPickerProps) {
   const [createOpen, setCreateOpen] = useState(false);
+  const { isShared } = useHousehold();
 
   // Radix values are strings, so the main list goes by 'main'
   const value = list?._id ?? 'main';
@@ -40,6 +42,7 @@ export function ListPicker({ lists, list, onSelect }: ListPickerProps) {
           </TabsTrigger>
           {lists.map((item) => (
             <TabsTrigger key={item._id} value={item._id} className="flex-none">
+              {isShared && (item.householdId ? <Users aria-label="Household" /> : <Lock aria-label="Private" />)}
               {item.name}
             </TabsTrigger>
           ))}

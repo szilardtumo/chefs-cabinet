@@ -9,9 +9,14 @@ import { ensureUser, getHouseholdId } from './users';
 export type Scope = Infer<typeof scope>;
 type ScopeKind = keyof NonNullable<Doc<'users'>['defaultScopes']>;
 
-export const DEFAULT_SCOPES: Record<ScopeKind, Scope> = { recipe: 'household', shoppingItem: 'household' };
+export const DEFAULT_SCOPES: Record<ScopeKind, Scope> = {
+  recipe: 'household',
+  shoppingItem: 'household',
+  todo: 'private',
+  todoList: 'private',
+};
 
-type ScopedTable = 'recipes' | 'shoppingListItems';
+type ScopedTable = 'recipes' | 'shoppingListItems' | 'todoLists' | 'todos';
 type AuthedQueryCtx = QueryCtx & { userId: string };
 type AuthedMutationCtx = MutationCtx & { userId: string };
 
@@ -31,7 +36,7 @@ export async function requireVisible<T extends ScopedTable>(ctx: AuthedQueryCtx,
 }
 
 /** The user's private rows and their household's, oldest first. */
-export async function listVisible<T extends ScopedTable>(ctx: AuthedQueryCtx, table: T) {
+export async function listVisible<T extends Exclude<ScopedTable, 'todos'>>(ctx: AuthedQueryCtx, table: T) {
   const householdId = await getHouseholdId(ctx);
   // The tables share both indexes, which TypeScript can't see through the union
   const query = () => ctx.db.query(table as 'recipes');
@@ -63,4 +68,5 @@ export async function setScope<T extends ScopedTable>(ctx: AuthedMutationCtx, ta
   if (scope === 'private') requireMayMakePrivate(ctx, doc.userId);
   const householdId = scope === 'household' ? (await ensureUser(ctx)).householdId : undefined;
   await ctx.db.patch(id as Id<ScopedTable>, { householdId });
+  return householdId;
 }

@@ -26,12 +26,7 @@ export async function loadLibrary(ctx: QueryCtx, userId: string, parts: string[]
         .withIndex('by_household', (q) => q.eq('householdId', householdId))
         .collect();
     }),
-    load('todoLists', () =>
-      ctx.db
-        .query('todoLists')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .collect(),
-    ),
+    load('todoLists', () => listVisible({ ...ctx, userId }, 'todoLists')),
   ]);
 
   return {

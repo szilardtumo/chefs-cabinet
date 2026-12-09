@@ -88,7 +88,7 @@ export const getSettings = authenticatedQuery({
 });
 
 export const setDefaultScope = authenticatedMutation({
-  args: { kind: literals('recipe', 'shoppingItem'), scope },
+  args: { kind: literals('recipe', 'shoppingItem', 'todo', 'todoList'), scope },
   handler: async (ctx, { kind, scope }) => {
     const user = await ensureUser(ctx);
     await ctx.db.patch(user._id, { defaultScopes: { ...user.defaultScopes, [kind]: scope } });

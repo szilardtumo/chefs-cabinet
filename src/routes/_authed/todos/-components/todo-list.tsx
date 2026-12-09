@@ -10,6 +10,15 @@ import { CalendarCheck, CalendarClock, CalendarX, Edit, Flag, Hourglass, ListTod
 import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import { CheckListItem } from '@/components/check-list-item';
+import {
+  ScopeFilter,
+  ScopeMark,
+  ScopeMenuItems,
+  ScopeToggle,
+  scopeOf,
+  useHousehold,
+  useScopeFilter,
+} from '@/components/scope';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenuItem,
@@ -46,8 +55,17 @@ function formatDay(day: string, today: Date) {
   return format(parseISO(day), Math.abs(days) < 7 ? 'EEE' : 'MMM d');
 }
 
-/** The add field and the to-dos of a list (the main list without `listId`), shared by the to-dos page and the dashboard. */
+/**
+ * The add field and the to-dos of a list (the main list without `listId`), shared by the to-dos page and the dashboard.
+ * On the main list, each to-do is private or the household's; an extra list's to-dos share the list's scope.
+ */
 export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLists'> }) {
+  const { isShared, members } = useHousehold();
+  const { scope, setScope, filter, setFilter, matches } = useScopeFilter('todo');
+  const { mutate: setTodoScope } = useMutation({
+    mutationFn: useConvexMutation(api.todos.setTodoScope),
+    onError: toastError,
+  });
   const { mutateAsync: addTodo } = useMutation({ mutationFn: useConvexMutation(api.todos.add) });
   const { mutateAsync: updateTodo } = useMutation({
     mutationFn: useConvexMutation(api.todos.update).withOptimisticUpdate((localStore, { id, ...fields }) =>
@@ -82,7 +100,7 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
     if (!newTitle) return;
     setTitle('');
     try {
-      await addTodo({ listId, title: newTitle });
+      await addTodo({ listId, title: newTitle, scope });
     } catch (error) {
       setTitle(newTitle);
       toastError(error);
@@ -98,14 +116,16 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
     try {
       await removeTodo({ id: todo._id });
       const { title, notes, priority, plannedDate, dueDate } = todo;
-      toastWithUndo('To-do deleted', () => addTodo({ listId, title, notes, priority, plannedDate, dueDate }));
+      toastWithUndo('To-do deleted', () =>
+        addTodo({ listId, title, notes, priority, plannedDate, dueDate, scope: scopeOf(todo) }),
+      );
     } catch (error) {
       toastError(error);
     }
   };
 
   // Open to-dos by points, then the ones done today, in the order they were done
-  const [done, open] = partition(todos, (todo) => !!todo.completedAt);
+  const [done, open] = partition(todos.filter(matches), (todo) => !!todo.completedAt);
   const rows = [
     ...sortBy(
       open.map((todo) => ({ todo, ...getTodoPoints(todo, today) })),
@@ -116,13 +136,15 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
 
   return (
     <div className="space-y-6">
+      {!listId && <ScopeFilter value={filter} onChange={setFilter} />}
       <form
+        className="flex flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           handleAdd();
         }}
       >
-        <InputGroup>
+        <InputGroup className="min-w-0 flex-1">
           <InputGroupInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a to-do..." />
           <InputGroupAddon align="inline-end">
             <InputGroupButton type="submit" size="icon-xs" disabled={!title.trim()} aria-label="Add to-do">
@@ -130,6 +152,7 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
+        {!listId && <ScopeToggle value={scope} onChange={setScope} iconOnly />}
       </form>
 
       {rows.length === 0 ? (
@@ -155,7 +178,7 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
                 title={todo.title}
                 notes={todo.notes}
                 description={
-                  (todo.plannedDate || todo.dueDate) && (
+                  (todo.plannedDate || todo.dueDate || (isShared && todo.householdId && todo.completedBy)) && (
                     <>
                       {todo.plannedDate && (
                         <span className="flex items-center gap-1">
@@ -164,35 +187,43 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
                         </span>
                       )}
                       {todo.dueDate && <DueDate day={todo.dueDate} today={today} done={!!todo.completedAt} />}
+                      {isShared && todo.householdId && todo.completedBy && (
+                        <span>
+                          Done by {members.find((m) => m.userId === todo.completedBy)?.name ?? 'a former member'}
+                        </span>
+                      )}
                     </>
                   )
                 }
                 trailing={
-                  points !== undefined && (
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Badge
-                          asChild
-                          variant={points >= 8 ? 'destructive-soft' : points >= 4 ? 'brand-soft' : 'secondary'}
-                          // No taller than the title line, so checking a to-do, which hides the badge, keeps the row height
-                          className="h-5 py-0 cursor-default tabular-nums"
-                        >
-                          <button type="button">{points} pts</button>
-                        </Badge>
-                      </PopoverTrigger>
-                      <PopoverContent side="top" className="w-fit py-3 text-sm">
-                        {parts.length === 0 ? (
-                          <p className="text-muted-foreground">No priority or dates yet</p>
-                        ) : (
-                          parts.map((part) => (
-                            <p key={part.label} className="flex justify-between gap-4">
-                              <span className="text-muted-foreground">{part.label}</span>+{part.points}
-                            </p>
-                          ))
-                        )}
-                      </PopoverContent>
-                    </Popover>
-                  )
+                  <>
+                    {!listId && <ScopeMark row={todo} />}
+                    {points !== undefined && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Badge
+                            asChild
+                            variant={points >= 8 ? 'destructive-soft' : points >= 4 ? 'brand-soft' : 'secondary'}
+                            // No taller than the title line, so checking a to-do, which hides the badge, keeps the row height
+                            className="h-5 py-0 cursor-default tabular-nums"
+                          >
+                            <button type="button">{points} pts</button>
+                          </Badge>
+                        </PopoverTrigger>
+                        <PopoverContent side="top" className="w-fit py-3 text-sm">
+                          {parts.length === 0 ? (
+                            <p className="text-muted-foreground">No priority or dates yet</p>
+                          ) : (
+                            parts.map((part) => (
+                              <p key={part.label} className="flex justify-between gap-4">
+                                <span className="text-muted-foreground">{part.label}</span>+{part.points}
+                              </p>
+                            ))
+                          )}
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                  </>
                 }
                 menu={
                   <>
@@ -241,6 +272,9 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
                     >
                       <Edit /> Edit
                     </DropdownMenuItem>
+                    {!listId && (
+                      <ScopeMenuItems row={todo} onChange={(scope) => setTodoScope({ id: todo._id, scope })} />
+                    )}
                     <DropdownMenuItem onSelect={() => handleRemove(todo)}>
                       <Trash /> Delete
                     </DropdownMenuItem>

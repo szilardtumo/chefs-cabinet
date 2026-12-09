@@ -31,7 +31,14 @@ export default defineSchema({
     imageUrl: v.optional(v.string()),
     householdId: v.id('households'),
     // The scope of new things when none is picked; unset keys use DEFAULT_SCOPES
-    defaultScopes: v.optional(v.object({ recipe: v.optional(scope), shoppingItem: v.optional(scope) })),
+    defaultScopes: v.optional(
+      v.object({
+        recipe: v.optional(scope),
+        shoppingItem: v.optional(scope),
+        todo: v.optional(scope),
+        todoList: v.optional(scope),
+      }),
+    ),
   })
     .index('by_user', ['userId'])
     .index('by_household', ['householdId']),
@@ -180,11 +187,16 @@ export default defineSchema({
   // Extra to-do lists; the main list has no row
   todoLists: defineTable({
     userId: v.string(),
+    householdId: v.optional(v.id('households')),
     name: v.string(),
-  }).index('by_user', ['userId']),
+  })
+    .index('by_user', ['userId', 'householdId'])
+    .index('by_household', ['householdId']),
 
   todos: defineTable({
     userId: v.string(),
+    // A to-do on an extra list has its list's
+    householdId: v.optional(v.id('households')),
     // Unset for the main list
     listId: v.optional(v.id('todoLists')),
     title: v.string(),
@@ -194,7 +206,10 @@ export default defineSchema({
     plannedDate: v.optional(v.string()),
     dueDate: v.optional(v.string()),
     completedAt: v.optional(v.number()),
-  }).index('by_user_list_and_completedAt', ['userId', 'listId', 'completedAt']),
+    completedBy: v.optional(v.string()),
+  })
+    .index('by_user_list_and_completedAt', ['userId', 'householdId', 'listId', 'completedAt'])
+    .index('by_household_list_and_completedAt', ['householdId', 'listId', 'completedAt']),
 
   books: defineTable({
     userId: v.string(),

@@ -64,8 +64,8 @@ export function HouseholdCard({ household }: { household: Household }) {
       <CardHeader>
         <CardTitle>{household.name}</CardTitle>
         <CardDescription>
-          Everyone in the household shares the ingredients and their categories, and sees the recipes and shopping items
-          marked as household. To-dos stay private.
+          Everyone in the household shares the ingredients and their categories, and sees the recipes, shopping items,
+          to-dos and to-do lists marked as household.
         </CardDescription>
         {household.isOwner && (
           <CardAction>
