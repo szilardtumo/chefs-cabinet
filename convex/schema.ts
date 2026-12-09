@@ -30,6 +30,8 @@ export default defineSchema({
     name: v.string(),
     imageUrl: v.optional(v.string()),
     householdId: v.id('households'),
+    // Lets the user use the AI features; set by hand in the Convex dashboard
+    aiEnabled: v.optional(v.boolean()),
     // Days a week the user means to read
     weeklyReadingGoal: v.optional(v.number()),
     // The scope of new things when none is picked; unset keys use DEFAULT_SCOPES

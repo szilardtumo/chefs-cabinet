@@ -32,7 +32,7 @@ You need Node.js 20.19+, pnpm, a [Convex](https://convex.dev) project and a [Cle
    pnpm install
    ```
 2. Copy `.env.example` to `.env.local` and fill in the Clerk keys and `VITE_CONVEX_URL`.
-3. In Clerk, create a JWT template named `convex`. To allow a user to use the AI features, add the claim `{ "aiEnabled": "{{user.public_metadata.aiEnabled}}" }` and set `aiEnabled: true` in that user's public metadata.
+3. In Clerk, create a JWT template named `convex`. To allow a user to use the AI features, set `aiEnabled` to `true` on their row in the `users` table in the Convex dashboard. The row appears after their first visit.
 4. Set these environment variables on your Convex deployment (`npx convex env set NAME value`):
 
    | Variable | Used for |

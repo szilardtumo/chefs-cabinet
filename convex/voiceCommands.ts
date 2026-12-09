@@ -66,7 +66,7 @@ export const run = authenticatedAction({
     if (args.audio && args.audio.byteLength > 2_000_000) throw new ValidationError('Keep the command under a minute');
     await enforceRateLimit(ctx, 'voiceCommand');
 
-    const google = await createGoogleAI(await ctx.auth.getUserIdentity());
+    const google = await createGoogleAI(ctx);
     const userLibrary = await ctx.runQuery(internal.voiceCommands.library, { userId: ctx.userId });
 
     const offset = args.timezoneOffset * MINUTE;

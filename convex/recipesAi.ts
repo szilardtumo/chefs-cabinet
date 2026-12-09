@@ -105,8 +105,7 @@ export type MatchedRecipeFormValues = Omit<RecipeSnapshot, 'ingredientGroups'> &
 };
 
 async function loadRecipeAiContext(ctx: ActionCtx) {
-  const identity = await ctx.auth.getUserIdentity();
-  const google = await createGoogleAI(identity!);
+  const google = await createGoogleAI(ctx);
   const existingIngredients: IngredientWithCategory[] = await ctx.runQuery(api.ingredients.getAll, {});
   const existingIngredientNames = existingIngredients
     .map((ingredient) => ingredient.name.trim())

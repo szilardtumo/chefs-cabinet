@@ -2,6 +2,7 @@ import { v } from 'convex/values';
 import { literals } from 'convex-helpers/validators';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
+import { internalQuery } from './_generated/server';
 import { ValidationError } from './lib/errors';
 import { authenticatedMutation, authenticatedQuery } from './lib/helpers';
 import { scope } from './schema';
@@ -110,4 +111,9 @@ export const setWeeklyReadingGoal = authenticatedMutation({
     const user = await ensureUser(ctx);
     await ctx.db.patch(user._id, { weeklyReadingGoal: days });
   },
+});
+
+export const isAiEnabled = internalQuery({
+  args: { userId: v.string() },
+  handler: async (ctx, { userId }) => (await getUser(ctx, userId))?.aiEnabled === true,
 });
