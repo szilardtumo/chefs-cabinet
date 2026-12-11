@@ -5,6 +5,7 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 import { ConvexProvider, ConvexReactClient } from 'convex/react';
 import { DefaultCatchBoundary } from './components/default-catch-boundary';
 import { NotFound } from './components/not-found';
+import { toastError } from './lib/toast';
 import { routeTree } from './routeTree.gen';
 
 export function getRouter() {
@@ -25,12 +26,7 @@ export function getRouter() {
         queryFn: convexQueryClient.queryFn(),
       },
     },
-    mutationCache: new MutationCache({
-      onError: (error) => {
-        // TODO: show toast
-        console.error('mutation error', error.message);
-      },
-    }),
+    mutationCache: new MutationCache({ onError: toastError }),
   });
   convexQueryClient.connect(queryClient);
 

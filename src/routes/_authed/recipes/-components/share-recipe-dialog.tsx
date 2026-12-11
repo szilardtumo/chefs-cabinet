@@ -12,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { toastError } from '@/lib/toast';
 
 type ShareRecipeDialogProps = {
   open: boolean;
@@ -22,13 +21,9 @@ type ShareRecipeDialogProps = {
 };
 
 export function ShareRecipeDialog({ open, onOpenChange, recipeId, shareToken }: ShareRecipeDialogProps) {
-  const { mutate: share, isPending: isSharing } = useMutation({
-    mutationFn: useConvexMutation(api.recipeLinks.share),
-    onError: toastError,
-  });
+  const { mutate: share, isPending: isSharing } = useMutation({ mutationFn: useConvexMutation(api.recipeLinks.share) });
   const { mutate: stopSharing, isPending: isStopping } = useMutation({
     mutationFn: useConvexMutation(api.recipeLinks.stopSharing),
-    onError: toastError,
   });
 
   const url = shareToken && `${window.location.origin}/shared/recipes/${shareToken}`;

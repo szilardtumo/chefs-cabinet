@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { UserAvatar } from '@/components/user-avatar';
-import { toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { BookCover } from './books/-components/book-cover';
 import { BOOK_STATUS_META } from './books/-components/book-status';
@@ -41,7 +40,6 @@ function SharedBookCard({ book, ownCopy }: { book: Book; ownCopy?: MyBook }) {
       toast.success(`Added ${book.title} to your library`, {
         action: { label: 'Open', onClick: () => navigate({ to: '/books/$bookId', params: { bookId } }) },
       }),
-    onError: toastError,
   });
   const { icon: StatusIcon, label, variant } = BOOK_STATUS_META[book.status];
 
@@ -117,14 +115,10 @@ function Shelf({ share, sharesBack }: { share: Share; sharesBack: boolean }) {
   const { data: myBooks } = useSuspenseQuery(convexQuery(api.books.getAll, {}));
   const ownCopies = new Map(books.map((book) => [book._id, findOwnCopy(book, myBooks)]));
   const inCommon = [...ownCopies.values()].filter(Boolean).length;
-  const { mutate: setFollowed } = useMutation({
-    mutationFn: useConvexMutation(api.readingShares.setFollowed),
-    onError: toastError,
-  });
+  const { mutate: setFollowed } = useMutation({ mutationFn: useConvexMutation(api.readingShares.setFollowed) });
   const { mutate: shareBack, isPending } = useMutation({
     mutationFn: useConvexMutation(api.readingShares.shareBack),
     onSuccess: () => toast.success(`${name} can see your books now`),
-    onError: toastError,
   });
   const booksByStatus = groupBy(
     sortBy(books, [(book) => -(book.completedAt ?? book.cancelledAt ?? book.startedAt ?? book._creationTime)]),

@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FieldInput } from '@/components/ui/form-fields';
-import { toastError } from '@/lib/toast';
 
 type NameDialogProps = {
   open: boolean;
@@ -36,8 +35,8 @@ export function NameDialog({
       try {
         await onSubmit(value.name);
         onOpenChange(false);
-      } catch (error) {
-        toastError(error);
+      } catch {
+        // The mutation cache shows the error
       }
     },
   });

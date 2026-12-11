@@ -17,7 +17,6 @@ import {
 } from '@/components/recipe-details';
 import { ScopeToggle, scopeOf, useHousehold } from '@/components/scope';
 import { Button } from '@/components/ui/button';
-import { toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { AddToShoppingListDialog } from './-components/add-to-shopping-list-dialog';
 import { KeepScreenOnToggle } from './-components/keep-screen-on-toggle';
@@ -46,10 +45,7 @@ function RecipeDetailComponent() {
   const [shareOpen, setShareOpen] = useState(false);
   const [makePrivateOpen, setMakePrivateOpen] = useState(false);
   const { myUserId } = useHousehold();
-  const { mutate: setScope } = useMutation({
-    mutationFn: useConvexMutation(api.recipes.setRecipeScope),
-    onError: toastError,
-  });
+  const { mutate: setScope } = useMutation({ mutationFn: useConvexMutation(api.recipes.setRecipeScope) });
 
   const handleDelete = async () => {
     try {

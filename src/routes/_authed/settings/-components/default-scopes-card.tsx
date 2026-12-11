@@ -6,7 +6,6 @@ import { useHousehold } from '@/components/scope';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toastError } from '@/lib/toast';
 
 const KINDS = [
   { kind: 'recipe', label: 'New recipes' },
@@ -17,10 +16,7 @@ const KINDS = [
 
 export function DefaultScopesCard() {
   const { defaultScopes } = useHousehold();
-  const { mutate: setDefaultScope } = useMutation({
-    mutationFn: useConvexMutation(api.users.setDefaultScope),
-    onError: toastError,
-  });
+  const { mutate: setDefaultScope } = useMutation({ mutationFn: useConvexMutation(api.users.setDefaultScope) });
 
   return (
     <Card>

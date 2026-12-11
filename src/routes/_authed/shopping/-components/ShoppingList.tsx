@@ -28,7 +28,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { toastError } from '@/lib/toast';
 import { IngredientDialog } from '../../ingredients/-components/ingredient-dialog';
 import { ShoppingItemNotesDialog } from './ShoppingItemNotesDialog';
 
@@ -37,10 +36,7 @@ type ShoppingListData = FunctionReturnType<typeof api.shoppingLists.get>;
 /** The list's add field, actions and items, shared by the shopping page and the dashboard. */
 export function ShoppingList({ list }: { list: ShoppingListData }) {
   const { scope, setScope, filter, setFilter, matches } = useScopeFilter('shoppingItem');
-  const { mutate: setItemScope } = useMutation({
-    mutationFn: useConvexMutation(api.shoppingListItems.setScope),
-    onError: toastError,
-  });
+  const { mutate: setItemScope } = useMutation({ mutationFn: useConvexMutation(api.shoppingListItems.setScope) });
   const { mutateAsync: addItem } = useMutation({
     mutationFn: useConvexMutation(api.shoppingListItems.add),
   });

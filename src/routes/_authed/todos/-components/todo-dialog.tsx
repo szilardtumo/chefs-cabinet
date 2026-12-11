@@ -10,7 +10,6 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FieldDatePicker, FieldInput, FieldSelect, FieldTextarea } from '@/components/ui/form-fields';
-import { toastError } from '@/lib/toast';
 import { PRIORITY_POINTS } from './todo-points';
 
 const todoSchema = z.object({
@@ -40,26 +39,24 @@ type TodoDialogProps = {
 };
 
 export function TodoDialog({ todo, open, onOpenChange }: TodoDialogProps) {
-  const { mutateAsync: updateTodo } = useMutation({ mutationFn: useConvexMutation(api.todos.update) });
+  const { mutate: updateTodo } = useMutation({ mutationFn: useConvexMutation(api.todos.update) });
 
   const form = useForm({
     defaultValues: toFormData(todo),
     validators: { onSubmit: todoSchema },
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
       if (!todo) return;
-      try {
-        await updateTodo({
+      updateTodo(
+        {
           id: todo._id,
           title: value.title,
           notes: value.notes.trim() || undefined,
           priority: value.priority === 'none' ? undefined : value.priority,
           plannedDate: value.plannedDate && format(value.plannedDate, 'yyyy-MM-dd'),
           dueDate: value.dueDate && format(value.dueDate, 'yyyy-MM-dd'),
-        });
-        onOpenChange(false);
-      } catch (error) {
-        toastError(error);
-      }
+        },
+        { onSuccess: () => onOpenChange(false) },
+      );
     },
   });
 

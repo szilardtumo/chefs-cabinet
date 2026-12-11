@@ -33,7 +33,7 @@ import {
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { toastError, toastWithUndo } from '@/lib/toast';
+import { toastWithUndo } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { TodoDialog } from './todo-dialog';
 import { daysUntil, getTodoPoints, PRIORITY_POINTS } from './todo-points';
@@ -62,17 +62,14 @@ function formatDay(day: string, today: Date) {
 export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLists'> }) {
   const { isShared, members } = useHousehold();
   const { scope, setScope, filter, setFilter, matches } = useScopeFilter('todo');
-  const { mutate: setTodoScope } = useMutation({
-    mutationFn: useConvexMutation(api.todos.setTodoScope),
-    onError: toastError,
-  });
+  const { mutate: setTodoScope } = useMutation({ mutationFn: useConvexMutation(api.todos.setTodoScope) });
   const { mutateAsync: addTodo } = useMutation({ mutationFn: useConvexMutation(api.todos.add) });
-  const { mutateAsync: updateTodo } = useMutation({
+  const { mutate: updateTodo } = useMutation({
     mutationFn: useConvexMutation(api.todos.update).withOptimisticUpdate((localStore, { id, ...fields }) =>
       patchTodos(localStore, (todos) => todos.map((todo) => (todo._id === id ? { ...todo, ...fields } : todo))),
     ),
   });
-  const { mutateAsync: toggleCompleted } = useMutation({
+  const { mutate: toggleCompleted } = useMutation({
     mutationFn: useConvexMutation(api.todos.toggleCompleted).withOptimisticUpdate((localStore, { id }) =>
       patchTodos(localStore, (todos) =>
         todos.map((todo) =>
@@ -101,15 +98,14 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
     setTitle('');
     try {
       await addTodo({ listId, title: newTitle, scope });
-    } catch (error) {
+    } catch {
       setTitle(newTitle);
-      toastError(error);
     }
   };
 
   const save = (todo: Todo, changes: Partial<EditableFields>) => {
     const { title, notes, priority, plannedDate, dueDate } = todo;
-    updateTodo({ id: todo._id, title, notes, priority, plannedDate, dueDate, ...changes }).catch(toastError);
+    updateTodo({ id: todo._id, title, notes, priority, plannedDate, dueDate, ...changes });
   };
 
   const handleRemove = async (todo: Todo) => {
@@ -119,8 +115,8 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
       toastWithUndo('To-do deleted', () =>
         addTodo({ listId, title, notes, priority, plannedDate, dueDate, scope: scopeOf(todo) }),
       );
-    } catch (error) {
-      toastError(error);
+    } catch {
+      // The mutation cache shows the error
     }
   };
 
@@ -173,7 +169,7 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
                 key={todo._id}
                 id={todo._id}
                 checked={!!todo.completedAt}
-                onCheckedChange={() => toggleCompleted({ id: todo._id }).catch(toastError)}
+                onCheckedChange={() => toggleCompleted({ id: todo._id })}
                 dimmed={!!todo.plannedDate && daysUntil(todo.plannedDate, today) > 1}
                 title={todo.title}
                 notes={todo.notes}

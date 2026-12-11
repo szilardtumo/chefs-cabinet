@@ -18,7 +18,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { UserAvatar } from '@/components/user-avatar';
-import { toastError } from '@/lib/toast';
 import { InviteLink } from './invite-link';
 
 type Household = NonNullable<FunctionReturnType<typeof api.households.get>>;
@@ -39,21 +38,13 @@ export function HouseholdCard({ household }: { household: Household }) {
   const { mutateAsync: rename } = useMutation({ mutationFn: useConvexMutation(api.households.rename) });
   const { mutate: createInvite, isPending: isCreating } = useMutation({
     mutationFn: useConvexMutation(api.households.createInvite),
-    onError: toastError,
   });
-  const { mutate: cancelInvite } = useMutation({
-    mutationFn: useConvexMutation(api.households.cancelInvite),
-    onError: toastError,
-  });
+  const { mutate: cancelInvite } = useMutation({ mutationFn: useConvexMutation(api.households.cancelInvite) });
   const { mutate: transferOwnership } = useMutation({
     mutationFn: useConvexMutation(api.households.transferOwnership),
-    onError: toastError,
   });
-  const { mutate: removeMember } = useMutation({
-    mutationFn: useConvexMutation(api.households.removeMember),
-    onError: toastError,
-  });
-  const { mutate: leave } = useMutation({ mutationFn: useConvexMutation(api.households.leave), onError: toastError });
+  const { mutate: removeMember } = useMutation({ mutationFn: useConvexMutation(api.households.removeMember) });
+  const { mutate: leave } = useMutation({ mutationFn: useConvexMutation(api.households.leave) });
 
   return (
     <Card>

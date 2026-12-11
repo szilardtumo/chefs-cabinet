@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { UserAvatar } from '@/components/user-avatar';
-import { toastError } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { InviteLink } from './invite-link';
 
@@ -89,20 +88,10 @@ export function ReadingSharesCard() {
   const { data } = useSuspenseQuery(convexQuery(api.readingShares.get, {}));
   const { mutate: createInvite, isPending: isCreating } = useMutation({
     mutationFn: useConvexMutation(api.readingShares.createInvite),
-    onError: toastError,
   });
-  const { mutate: cancelInvite } = useMutation({
-    mutationFn: useConvexMutation(api.readingShares.cancelInvite),
-    onError: toastError,
-  });
-  const { mutate: setFollowed } = useMutation({
-    mutationFn: useConvexMutation(api.readingShares.setFollowed),
-    onError: toastError,
-  });
-  const { mutate: remove } = useMutation({
-    mutationFn: useConvexMutation(api.readingShares.remove),
-    onError: toastError,
-  });
+  const { mutate: cancelInvite } = useMutation({ mutationFn: useConvexMutation(api.readingShares.cancelInvite) });
+  const { mutate: setFollowed } = useMutation({ mutationFn: useConvexMutation(api.readingShares.setFollowed) });
+  const { mutate: remove } = useMutation({ mutationFn: useConvexMutation(api.readingShares.remove) });
 
   return (
     <Card>

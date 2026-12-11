@@ -8,13 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Spinner } from '@/components/ui/spinner';
 import { useNow } from '@/hooks/use-now';
-import { toastError } from '@/lib/toast';
 
 /** Imports that are running, failed, or done but not opened or dismissed yet. */
 export function RecipeImports() {
   const { data: imports } = useSuspenseQuery(convexQuery(api.recipeImports.getAll, {}));
-  const { mutateAsync: retryImport } = useMutation({ mutationFn: useConvexAction(api.recipesAi.retryImport) });
-  const { mutateAsync: dismiss } = useMutation({ mutationFn: useConvexMutation(api.recipeImports.dismiss) });
+  const { mutate: retryImport } = useMutation({ mutationFn: useConvexAction(api.recipesAi.retryImport) });
+  const { mutate: dismiss } = useMutation({ mutationFn: useConvexMutation(api.recipeImports.dismiss) });
 
   // Ticks while an import runs, for its elapsed time
   const now = useNow({ enabled: imports.some((recipeImport) => recipeImport.status === 'pending') });
@@ -26,7 +25,7 @@ export function RecipeImports() {
       {imports.map((recipeImport) => {
         const { recipe } = recipeImport;
         const failed = recipeImport.status === 'failed';
-        const onDismiss = () => dismiss({ id: recipeImport._id }).catch(toastError);
+        const onDismiss = () => dismiss({ id: recipeImport._id });
 
         return (
           <Item key={recipeImport._id} variant="outline" size="sm" className="items-start">
@@ -82,11 +81,7 @@ export function RecipeImports() {
                 </Button>
               ) : (
                 failed && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => retryImport({ id: recipeImport._id }).catch(toastError)}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => retryImport({ id: recipeImport._id })}>
                     <RotateCw />
                     Retry
                   </Button>

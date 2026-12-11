@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { FieldFileUpload, FieldTextarea } from '@/components/ui/form-fields';
 import { useStorageUpload } from '@/hooks/use-storage-upload';
-import { toastError } from '@/lib/toast';
 
 const importSchema = z
   .object({
@@ -53,9 +52,7 @@ function ImportRecipeComponent() {
   const shared = Route.useSearch();
   const { uploadFile } = useStorageUpload();
 
-  const { mutateAsync: importRecipe } = useMutation({
-    mutationFn: useConvexAction(api.recipesAi.importRecipe),
-  });
+  const { mutate: importRecipe } = useMutation({ mutationFn: useConvexAction(api.recipesAi.importRecipe) });
 
   const form = useForm({
     defaultValues: { prompt: sharedPrompt(shared), photos: [] as File[] },
@@ -63,10 +60,10 @@ function ImportRecipeComponent() {
     onSubmit: async ({ value }) => {
       try {
         const images = await Promise.all(value.photos.map((photo) => uploadFile(photo)));
-        importRecipe({ prompt: value.prompt.trim(), images }).catch(toastError);
+        importRecipe({ prompt: value.prompt.trim(), images });
         navigate({ to: '/recipes' });
-      } catch (error) {
-        toastError(error);
+      } catch {
+        // The mutation cache shows the error
       }
     },
   });

@@ -20,7 +20,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { TagsInput } from '@/components/ui/tags-input';
 import { isbnSchema } from '@/lib/isbn';
-import { toastError, toastWithUndo } from '@/lib/toast';
+import { toastWithUndo } from '@/lib/toast';
 import { BookCover } from '../-components/book-cover';
 import { BookProgressPopover } from '../-components/book-progress';
 import { BookProgressChart } from '../-components/book-progress-chart';
@@ -56,8 +56,9 @@ function BookDetails({ book, onClose }: { book: Book; onClose: () => void }) {
       if (current && genres) store.setQuery(api.books.getById, { id }, { ...current, genres });
     }),
   });
-  const { mutateAsync: removeBook } = useMutation({
+  const { mutate: removeBook } = useMutation({
     mutationFn: useConvexMutation(api.books.remove),
+    onSuccess: () => toast.success('Book deleted'),
   });
   const { mutate: setIsbn, isPending: isUpdatingFromIsbn } = useMutation({
     mutationFn: useConvexAction(api.bookLookup.setIsbn),
@@ -66,10 +67,7 @@ function BookDetails({ book, onClose }: { book: Book; onClose: () => void }) {
       form.setFieldValue('isbn', isbn);
       toast.success('Book details updated');
     },
-    onError: (error) => {
-      toastError(error);
-      form.setFieldValue('isbn', book.isbn ?? '');
-    },
+    onError: () => form.setFieldValue('isbn', book.isbn ?? ''),
   });
 
   const save = async (changes: BookChanges, undoChanges?: BookChanges) => {
@@ -78,8 +76,8 @@ function BookDetails({ book, onClose }: { book: Book; onClose: () => void }) {
       if (undoChanges) {
         toastWithUndo('Saved', () => updateDetails({ id: book._id, ...undoChanges }));
       }
-    } catch (error) {
-      toastError(error);
+    } catch {
+      // The mutation cache shows the error
     }
   };
 
@@ -87,14 +85,9 @@ function BookDetails({ book, onClose }: { book: Book; onClose: () => void }) {
     defaultValues: { isbn: book.isbn ?? '', notes: book.notes ?? '' },
   });
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     onClose();
-    try {
-      await removeBook({ id: book._id });
-      toast.success('Book deleted');
-    } catch (error) {
-      toastError(error);
-    }
+    removeBook({ id: book._id });
   };
 
   const dates = [

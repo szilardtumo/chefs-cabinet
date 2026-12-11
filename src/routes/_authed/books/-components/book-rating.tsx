@@ -3,7 +3,7 @@ import { useConvexMutation } from '@convex-dev/react-query';
 import { useMutation } from '@tanstack/react-query';
 import type { FunctionReturnType } from 'convex/server';
 import { StarRating } from '@/components/star-rating';
-import { toastError, toastWithUndo } from '@/lib/toast';
+import { toastWithUndo } from '@/lib/toast';
 
 type Book = FunctionReturnType<typeof api.books.getAll>[number];
 
@@ -24,8 +24,8 @@ export function BookRating({ book, className }: { book: Pick<Book, '_id' | 'stat
       toastWithUndo(rating ? `Rated ${rating} star${rating === 1 ? '' : 's'}` : 'Rating cleared', () =>
         updateDetails({ id: book._id, rating: book.rating ?? null }),
       );
-    } catch (error) {
-      toastError(error);
+    } catch {
+      // The mutation cache shows the error
     }
   };
 

@@ -1,4 +1,5 @@
 import { ConvexError } from 'convex/values';
+import { noop } from 'es-toolkit';
 import { toast } from 'sonner';
 
 /** The message to show users for an error. */
@@ -12,12 +13,13 @@ export function toastError(error: unknown) {
   toast.error('Error', { description: errorMessage(error) });
 }
 
-/** Success toast with an Undo action that runs `undo` and reports its failure. */
+/** Success toast with an Undo action that runs `undo`. */
 export function toastWithUndo(message: string, undo: () => Promise<unknown>, description?: string) {
   toast.success(message, {
     description,
     // Twice sonner's default, so there's time to notice a mistake and undo it
     duration: 8000,
-    action: { label: 'Undo', onClick: () => undo().catch(toastError) },
+    // The mutation cache shows a failure
+    action: { label: 'Undo', onClick: () => undo().catch(noop) },
   });
 }

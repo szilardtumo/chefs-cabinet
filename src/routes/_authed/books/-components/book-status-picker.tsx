@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { toastError, toastWithUndo } from '@/lib/toast';
+import { toastWithUndo } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { BOOK_STATUS_META, BOOK_STATUSES, type BookStatus } from './book-status';
 
@@ -42,8 +42,8 @@ export function BookStatusPicker({
       toastWithUndo(`Moved to ${BOOK_STATUS_META[status].label}`, () =>
         restoreStatus({ id, startedAt, completedAt, cancelledAt, pagesRead, eventId }),
       );
-    } catch (error) {
-      toastError(error);
+    } catch {
+      // The mutation cache shows the error
     }
   };
 

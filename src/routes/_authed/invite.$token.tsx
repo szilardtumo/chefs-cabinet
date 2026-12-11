@@ -9,7 +9,6 @@ import { JoinQuestions } from '@/components/scope';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
-import { toastError } from '@/lib/toast';
 
 export const Route = createFileRoute('/_authed/invite/$token')({
   component: InviteComponent,
@@ -25,7 +24,7 @@ function InviteComponent() {
     mutate: accept,
     isPending,
     isSuccess,
-  } = useMutation({ mutationFn: useConvexMutation(api.households.acceptInvite), onError: toastError });
+  } = useMutation({ mutationFn: useConvexMutation(api.households.acceptInvite) });
 
   // Accepting uses up the invite, which would flash the "used" message before the page changes
   if (isPending || isSuccess) return <Spinner className="mx-auto my-12" />;

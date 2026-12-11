@@ -14,28 +14,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { toastError } from '@/lib/toast';
 import { ListNameDialog } from './list-name-dialog';
 
 /** Rename and delete for an extra list, next to its title. */
 export function ListActions({ list, onDeleted }: { list: TodoList; onDeleted: () => void }) {
-  const { mutateAsync: removeList } = useMutation({ mutationFn: useConvexMutation(api.todoLists.remove) });
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const { mutate: setListScope } = useMutation({
-    mutationFn: useConvexMutation(api.todoLists.setListScope),
-    onError: toastError,
-  });
-
-  const handleDelete = async () => {
-    try {
-      await removeList({ id: list._id });
+  const { mutate: removeList } = useMutation({
+    mutationFn: useConvexMutation(api.todoLists.remove),
+    onSuccess: () => {
       onDeleted();
       toast.success(`Deleted ${list.name}`);
-    } catch (error) {
-      toastError(error);
-    }
-  };
+    },
+  });
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const { mutate: setListScope } = useMutation({ mutationFn: useConvexMutation(api.todoLists.setListScope) });
 
   return (
     <>
@@ -59,7 +51,7 @@ export function ListActions({ list, onDeleted }: { list: TodoList; onDeleted: ()
       <ConfirmDeleteDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        onConfirm={handleDelete}
+        onConfirm={() => removeList({ id: list._id })}
         itemType="list"
         description={`Delete "${list.name}" and all its to-dos? This can't be undone.`}
       />

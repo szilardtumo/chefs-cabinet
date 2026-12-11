@@ -13,7 +13,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Spinner } from '@/components/ui/spinner';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { isbnSchema } from '@/lib/isbn';
-import { toastError } from '@/lib/toast';
 import { BookCover } from '../-components/book-cover';
 import { IsbnScanButton } from '../-components/isbn-scan-button';
 
@@ -70,7 +69,6 @@ function QuickAddRoute() {
   const { mutate: addBook, isPending: isAdding } = useMutation({
     mutationFn: useConvexAction(api.bookLookup.addBook),
     onSuccess: openBook,
-    onError: toastError,
   });
 
   // Adds the edition as "Want to read" and opens it, where status and dates can be set;

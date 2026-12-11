@@ -4,14 +4,10 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { range } from 'es-toolkit';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toastError } from '@/lib/toast';
 
 export function ReadingGoalCard() {
   const { data: settings } = useSuspenseQuery(convexQuery(api.users.getSettings, {}));
-  const { mutate: setGoal } = useMutation({
-    mutationFn: useConvexMutation(api.users.setWeeklyReadingGoal),
-    onError: toastError,
-  });
+  const { mutate: setGoal } = useMutation({ mutationFn: useConvexMutation(api.users.setWeeklyReadingGoal) });
 
   return (
     <Card>

@@ -108,7 +108,6 @@ export function VoiceCommandProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       update((command) => ({ ...command, lines: [{ message: errorMessage(error), error: true }] }));
       setOutcome('failed');
-      toastError(error);
     }
   }
 

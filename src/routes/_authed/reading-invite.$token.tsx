@@ -6,7 +6,6 @@ import { BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
-import { toastError } from '@/lib/toast';
 
 export const Route = createFileRoute('/_authed/reading-invite/$token')({
   component: ReadingInviteComponent,
@@ -24,7 +23,6 @@ function ReadingInviteComponent() {
   } = useMutation({
     mutationFn: useConvexMutation(api.readingShares.acceptInvite),
     onSuccess: (ownerId: string) => navigate({ to: '/shelves/$userId', params: { userId: ownerId } }),
-    onError: toastError,
   });
 
   // Accepting uses up the invite, which would flash the "used" message before the page changes

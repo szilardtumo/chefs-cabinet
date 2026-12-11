@@ -11,7 +11,7 @@ import { FieldDatePicker, FieldInput, FieldSlider } from '@/components/ui/form-f
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
 import { formatDate } from '@/lib/format';
-import { toastError, toastWithUndo } from '@/lib/toast';
+import { toastWithUndo } from '@/lib/toast';
 
 type Book = FunctionReturnType<typeof api.books.getAll>[number];
 
@@ -49,8 +49,8 @@ export function BookProgressPopover({ book }: { book: Book }) {
             () => undoProgress({ eventId }),
           );
         }
-      } catch (error) {
-        toastError(error);
+      } catch {
+        // The mutation cache shows the error
       }
     },
   });
