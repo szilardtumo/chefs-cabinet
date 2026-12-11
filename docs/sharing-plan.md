@@ -308,8 +308,8 @@ readingShares: defineTable({
 | `recipeIngredients` | None |
 | `recipeHistories` | `editedBy` |
 | `recipeImports` | None. An import stays private to its `userId` |
-| `shoppingLists` | None. The migration empties it, and a cleanup MR removes it |
-| `shoppingListItems` | `userId`, the member who added it, and `householdId`. `shoppingListId` becomes optional and is unset once the migration has run. Indexes `by_user` and `by_household`, and `by_list_and_order` goes |
+| `shoppingLists` | Removed, once the migration has moved its items |
+| `shoppingListItems` | `userId`, the member who added it, and `householdId`. `shoppingListId` goes once the migration has run. Indexes `by_user` and `by_household`, and `by_list` and `by_list_and_order` go |
 | `todoLists` | `householdId`. Index `by_household`, and `by_user` gains `householdId` |
 | `todos` | `householdId` and `completedBy`. Index `by_household_list_and_completedAt`, the twin of today's index, which gains `householdId`. A to-do in an extra list has the same `householdId` as its list, and changing the list's scope rewrites it |
 | `books` | `private` |

@@ -159,23 +159,11 @@ export default defineSchema({
     startedAt: v.number(),
   }).index('by_user', ['userId']),
 
-  // Shopping Lists
-  // From before shopping items had a scope; `migrations:moveShoppingItemsOffLists` empties it
-  shoppingLists: defineTable({
-    userId: v.string(),
-    name: v.string(),
-    status: v.union(v.literal('active'), v.literal('completed'), v.literal('archived')),
-    completedAt: v.optional(v.number()),
-  })
-    .index('by_user', ['userId'])
-    .index('by_user_and_status', ['userId', 'status']),
-
   // Shopping List Items
   shoppingListItems: defineTable({
-    // Who added it; an item without `householdId` is private to them. Unset only on items still on a list.
-    userId: v.optional(v.string()),
+    // Who added it; an item without `householdId` is private to them
+    userId: v.string(),
     householdId: v.optional(v.id('households')),
-    shoppingListId: v.optional(v.id('shoppingLists')),
     ingredientId: v.id('ingredients'),
     recipeId: v.optional(v.id('recipes')),
     checked: v.boolean(),
@@ -185,7 +173,6 @@ export default defineSchema({
   })
     .index('by_user', ['userId', 'householdId'])
     .index('by_household', ['householdId'])
-    .index('by_list', ['shoppingListId'])
     .index('by_ingredient', ['ingredientId']),
 
   // Extra to-do lists; the main list has no row

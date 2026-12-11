@@ -21,7 +21,7 @@ type AuthedQueryCtx = QueryCtx & { userId: string };
 type AuthedMutationCtx = MutationCtx & { userId: string };
 
 export function isVisible(
-  row: { userId?: string; householdId?: Id<'households'> },
+  row: { userId: string; householdId?: Id<'households'> },
   userId: string,
   householdId: Id<'households'> | null,
 ) {
