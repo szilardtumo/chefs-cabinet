@@ -9,7 +9,7 @@ export const get = authenticatedQuery({
       (await listVisible(ctx, 'shoppingListItems')).map(async (item) => {
         const ingredient = await ctx.db.get(item.ingredientId);
         const category = ingredient && (await ctx.db.get(ingredient.categoryId));
-        return { ...item, userId: item.userId ?? ctx.userId, ingredient, category };
+        return { ...item, ingredient, category };
       }),
     );
     return { items };
