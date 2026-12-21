@@ -11,6 +11,16 @@
 import type * as bookLookup from "../bookLookup.js";
 import type * as books from "../books.js";
 import type * as categories from "../categories.js";
+import type * as chat from "../chat.js";
+import type * as chat_agent from "../chat/agent.js";
+import type * as chat_tools_books from "../chat/tools/books.js";
+import type * as chat_tools_ingredients from "../chat/tools/ingredients.js";
+import type * as chat_tools_recipes from "../chat/tools/recipes.js";
+import type * as chat_tools_shopping from "../chat/tools/shopping.js";
+import type * as chat_tools_todos from "../chat/tools/todos.js";
+import type * as chat_tools_user from "../chat/tools/user.js";
+import type * as chat_types from "../chat/types.js";
+import type * as chat_undo from "../chat/undo.js";
 import type * as hardcoverApi from "../hardcoverApi.js";
 import type * as households from "../households.js";
 import type * as ingredients from "../ingredients.js";
@@ -37,14 +47,6 @@ import type * as todoLists from "../todoLists.js";
 import type * as todos from "../todos.js";
 import type * as unsplash from "../unsplash.js";
 import type * as users from "../users.js";
-import type * as voiceActions_books from "../voiceActions/books.js";
-import type * as voiceActions_library from "../voiceActions/library.js";
-import type * as voiceActions_recipes from "../voiceActions/recipes.js";
-import type * as voiceActions_registry from "../voiceActions/registry.js";
-import type * as voiceActions_shoppingList from "../voiceActions/shoppingList.js";
-import type * as voiceActions_todos from "../voiceActions/todos.js";
-import type * as voiceActions_types from "../voiceActions/types.js";
-import type * as voiceCommands from "../voiceCommands.js";
 
 import type {
   ApiFromModules,
@@ -56,6 +58,16 @@ declare const fullApi: ApiFromModules<{
   bookLookup: typeof bookLookup;
   books: typeof books;
   categories: typeof categories;
+  chat: typeof chat;
+  "chat/agent": typeof chat_agent;
+  "chat/tools/books": typeof chat_tools_books;
+  "chat/tools/ingredients": typeof chat_tools_ingredients;
+  "chat/tools/recipes": typeof chat_tools_recipes;
+  "chat/tools/shopping": typeof chat_tools_shopping;
+  "chat/tools/todos": typeof chat_tools_todos;
+  "chat/tools/user": typeof chat_tools_user;
+  "chat/types": typeof chat_types;
+  "chat/undo": typeof chat_undo;
   hardcoverApi: typeof hardcoverApi;
   households: typeof households;
   ingredients: typeof ingredients;
@@ -82,14 +94,6 @@ declare const fullApi: ApiFromModules<{
   todos: typeof todos;
   unsplash: typeof unsplash;
   users: typeof users;
-  "voiceActions/books": typeof voiceActions_books;
-  "voiceActions/library": typeof voiceActions_library;
-  "voiceActions/recipes": typeof voiceActions_recipes;
-  "voiceActions/registry": typeof voiceActions_registry;
-  "voiceActions/shoppingList": typeof voiceActions_shoppingList;
-  "voiceActions/todos": typeof voiceActions_todos;
-  "voiceActions/types": typeof voiceActions_types;
-  voiceCommands: typeof voiceCommands;
 }>;
 
 /**
@@ -119,6 +123,7 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
+  agent: import("@convex-dev/agent/_generated/component.js").ComponentApi<"agent">;
   migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

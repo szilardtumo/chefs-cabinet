@@ -3,8 +3,9 @@ import { convexQuery } from '@convex-dev/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import { useConvexAuth } from 'convex/react';
-import { BookOpen, Carrot, Home, Library, ListTodo, Pin, Settings, ShoppingCart } from 'lucide-react';
+import { BookOpen, Carrot, Home, Library, ListTodo, Pin, Settings, ShoppingCart, Sparkles } from 'lucide-react';
 import { useEffect } from 'react';
+import { useChat } from '@/components/chat/chat-provider';
 import { Logo } from '@/components/logo';
 import { ModeToggle } from '@/components/mode-toggle';
 import {
@@ -52,6 +53,7 @@ const navItems = [
 
 export function AppSidebar() {
   const { isMobile, openMobile, setOpenMobile } = useSidebar();
+  const { aiEnabled } = useChat();
   const router = useRouter();
   const location = useLocation();
   const open = location.state.sidebar === true;
@@ -61,6 +63,9 @@ export function AppSidebar() {
   const onTodos = location.pathname === '/todos' || location.pathname === '/todos/';
   const activeListId = onTodos ? (location.search as { list?: string }).list : undefined;
   const isPinnedListActive = activeListId !== undefined && pinnedLists.some((list) => list._id === activeListId);
+  const visibleNavItems = aiEnabled
+    ? [...navItems, { label: 'AI Chat', icon: Sparkles, to: '/chat' as const }]
+    : navItems;
 
   // The mobile drawer is open while its history entry is current, so Android's back gesture closes it, and the page
   // screenshot Chrome shows when swiping back is taken before the drawer opened. On mobile, Sidebar passes open and
@@ -98,7 +103,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((navItem) => (
+              {visibleNavItems.map((navItem) => (
                 <SidebarMenuItem key={navItem.label}>
                   <SidebarMenuButton asChild tooltip={navItem.label} className="data-[active=true]:[&>svg]:text-brand">
                     <Link to={navItem.to} activeProps={{ 'data-active': 'true' }} replace={open}>

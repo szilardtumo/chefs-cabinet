@@ -89,6 +89,7 @@ export const getSettings = authenticatedQuery({
     return {
       defaultScopes: { ...DEFAULT_SCOPES, ...user?.defaultScopes },
       weeklyReadingGoal: user?.weeklyReadingGoal,
+      aiEnabled: user?.aiEnabled === true,
     };
   },
 });

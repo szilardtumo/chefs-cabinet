@@ -12,10 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as AuthedBooksRouteImport } from './routes/_authed/books'
+import { Route as AuthedChatRouteImport } from './routes/_authed/chat'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
 import { Route as AuthedIngredientsRouteImport } from './routes/_authed/ingredients'
 import { Route as AuthedBooksLibraryRouteImport } from './routes/_authed/books/_library'
 import { Route as AuthedBooksStatsRouteImport } from './routes/_authed/books/stats'
+import { Route as AuthedChatIndexRouteImport } from './routes/_authed/chat/index'
+import { Route as AuthedChatThreadIdRouteImport } from './routes/_authed/chat/$threadId'
 import { Route as AuthedIngredientsIndexRouteImport } from './routes/_authed/ingredients/index'
 import { Route as AuthedIngredientsCategoriesRouteImport } from './routes/_authed/ingredients/categories'
 import { Route as AuthedInviteTokenRouteImport } from './routes/_authed/invite.$token'
@@ -49,6 +52,11 @@ const AuthedBooksRoute = AuthedBooksRouteImport.update({
   path: '/books',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedChatRoute = AuthedChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedDashboardRoute = AuthedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -67,6 +75,16 @@ const AuthedBooksStatsRoute = AuthedBooksStatsRouteImport.update({
   id: '/stats',
   path: '/stats',
   getParentRoute: () => AuthedBooksRoute,
+} as any)
+const AuthedChatIndexRoute = AuthedChatIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthedChatRoute,
+} as any)
+const AuthedChatThreadIdRoute = AuthedChatThreadIdRouteImport.update({
+  id: '/$threadId',
+  path: '/$threadId',
+  getParentRoute: () => AuthedChatRoute,
 } as any)
 const AuthedIngredientsIndexRoute = AuthedIngredientsIndexRouteImport.update({
   id: '/',
@@ -167,9 +185,11 @@ const AuthedRecipesSaveTokenRoute = AuthedRecipesSaveTokenRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/books': typeof AuthedBooksRouteWithChildren
+  '/chat': typeof AuthedChatRouteWithChildren
   '/dashboard': typeof AuthedDashboardRoute
   '/ingredients': typeof AuthedIngredientsRouteWithChildren
   '/books/stats': typeof AuthedBooksStatsRoute
+  '/chat/$threadId': typeof AuthedChatThreadIdRoute
   '/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/invite/$token': typeof AuthedInviteTokenRoute
   '/reading-invite/$token': typeof AuthedReadingInviteTokenRoute
@@ -177,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/recipes/new': typeof AuthedRecipesNewRoute
   '/shelves/$userId': typeof AuthedShelvesUserIdRoute
   '/shared/recipes/$token': typeof SharedRecipesTokenRoute
+  '/chat/': typeof AuthedChatIndexRoute
   '/ingredients/': typeof AuthedIngredientsIndexRoute
   '/recipes/': typeof AuthedRecipesIndexRoute
   '/settings/': typeof AuthedSettingsIndexRoute
@@ -194,6 +215,7 @@ export interface FileRoutesByTo {
   '/books': typeof AuthedBooksLibraryIndexRoute
   '/dashboard': typeof AuthedDashboardRoute
   '/books/stats': typeof AuthedBooksStatsRoute
+  '/chat/$threadId': typeof AuthedChatThreadIdRoute
   '/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/invite/$token': typeof AuthedInviteTokenRoute
   '/reading-invite/$token': typeof AuthedReadingInviteTokenRoute
@@ -201,6 +223,7 @@ export interface FileRoutesByTo {
   '/recipes/new': typeof AuthedRecipesNewRoute
   '/shelves/$userId': typeof AuthedShelvesUserIdRoute
   '/shared/recipes/$token': typeof SharedRecipesTokenRoute
+  '/chat': typeof AuthedChatIndexRoute
   '/ingredients': typeof AuthedIngredientsIndexRoute
   '/recipes': typeof AuthedRecipesIndexRoute
   '/settings': typeof AuthedSettingsIndexRoute
@@ -217,10 +240,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authed': typeof AuthedRouteWithChildren
   '/_authed/books': typeof AuthedBooksRouteWithChildren
+  '/_authed/chat': typeof AuthedChatRouteWithChildren
   '/_authed/dashboard': typeof AuthedDashboardRoute
   '/_authed/ingredients': typeof AuthedIngredientsRouteWithChildren
   '/_authed/books/_library': typeof AuthedBooksLibraryRouteWithChildren
   '/_authed/books/stats': typeof AuthedBooksStatsRoute
+  '/_authed/chat/$threadId': typeof AuthedChatThreadIdRoute
   '/_authed/ingredients/categories': typeof AuthedIngredientsCategoriesRoute
   '/_authed/invite/$token': typeof AuthedInviteTokenRoute
   '/_authed/reading-invite/$token': typeof AuthedReadingInviteTokenRoute
@@ -228,6 +253,7 @@ export interface FileRoutesById {
   '/_authed/recipes/new': typeof AuthedRecipesNewRoute
   '/_authed/shelves/$userId': typeof AuthedShelvesUserIdRoute
   '/shared/recipes/$token': typeof SharedRecipesTokenRoute
+  '/_authed/chat/': typeof AuthedChatIndexRoute
   '/_authed/ingredients/': typeof AuthedIngredientsIndexRoute
   '/_authed/recipes/': typeof AuthedRecipesIndexRoute
   '/_authed/settings/': typeof AuthedSettingsIndexRoute
@@ -245,9 +271,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/books'
+    | '/chat'
     | '/dashboard'
     | '/ingredients'
     | '/books/stats'
+    | '/chat/$threadId'
     | '/ingredients/categories'
     | '/invite/$token'
     | '/reading-invite/$token'
@@ -255,6 +283,7 @@ export interface FileRouteTypes {
     | '/recipes/new'
     | '/shelves/$userId'
     | '/shared/recipes/$token'
+    | '/chat/'
     | '/ingredients/'
     | '/recipes/'
     | '/settings/'
@@ -272,6 +301,7 @@ export interface FileRouteTypes {
     | '/books'
     | '/dashboard'
     | '/books/stats'
+    | '/chat/$threadId'
     | '/ingredients/categories'
     | '/invite/$token'
     | '/reading-invite/$token'
@@ -279,6 +309,7 @@ export interface FileRouteTypes {
     | '/recipes/new'
     | '/shelves/$userId'
     | '/shared/recipes/$token'
+    | '/chat'
     | '/ingredients'
     | '/recipes'
     | '/settings'
@@ -294,10 +325,12 @@ export interface FileRouteTypes {
     | '/'
     | '/_authed'
     | '/_authed/books'
+    | '/_authed/chat'
     | '/_authed/dashboard'
     | '/_authed/ingredients'
     | '/_authed/books/_library'
     | '/_authed/books/stats'
+    | '/_authed/chat/$threadId'
     | '/_authed/ingredients/categories'
     | '/_authed/invite/$token'
     | '/_authed/reading-invite/$token'
@@ -305,6 +338,7 @@ export interface FileRouteTypes {
     | '/_authed/recipes/new'
     | '/_authed/shelves/$userId'
     | '/shared/recipes/$token'
+    | '/_authed/chat/'
     | '/_authed/ingredients/'
     | '/_authed/recipes/'
     | '/_authed/settings/'
@@ -347,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedBooksRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/chat': {
+      id: '/_authed/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AuthedChatRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/dashboard': {
       id: '/_authed/dashboard'
       path: '/dashboard'
@@ -374,6 +415,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/books/stats'
       preLoaderRoute: typeof AuthedBooksStatsRouteImport
       parentRoute: typeof AuthedBooksRoute
+    }
+    '/_authed/chat/': {
+      id: '/_authed/chat/'
+      path: '/'
+      fullPath: '/chat/'
+      preLoaderRoute: typeof AuthedChatIndexRouteImport
+      parentRoute: typeof AuthedChatRoute
+    }
+    '/_authed/chat/$threadId': {
+      id: '/_authed/chat/$threadId'
+      path: '/$threadId'
+      fullPath: '/chat/$threadId'
+      preLoaderRoute: typeof AuthedChatThreadIdRouteImport
+      parentRoute: typeof AuthedChatRoute
     }
     '/_authed/ingredients/': {
       id: '/_authed/ingredients/'
@@ -533,6 +588,20 @@ const AuthedBooksRouteWithChildren = AuthedBooksRoute._addFileChildren(
   AuthedBooksRouteChildren,
 )
 
+interface AuthedChatRouteChildren {
+  AuthedChatThreadIdRoute: typeof AuthedChatThreadIdRoute
+  AuthedChatIndexRoute: typeof AuthedChatIndexRoute
+}
+
+const AuthedChatRouteChildren: AuthedChatRouteChildren = {
+  AuthedChatThreadIdRoute: AuthedChatThreadIdRoute,
+  AuthedChatIndexRoute: AuthedChatIndexRoute,
+}
+
+const AuthedChatRouteWithChildren = AuthedChatRoute._addFileChildren(
+  AuthedChatRouteChildren,
+)
+
 interface AuthedIngredientsRouteChildren {
   AuthedIngredientsCategoriesRoute: typeof AuthedIngredientsCategoriesRoute
   AuthedIngredientsIndexRoute: typeof AuthedIngredientsIndexRoute
@@ -548,6 +617,7 @@ const AuthedIngredientsRouteWithChildren =
 
 interface AuthedRouteChildren {
   AuthedBooksRoute: typeof AuthedBooksRouteWithChildren
+  AuthedChatRoute: typeof AuthedChatRouteWithChildren
   AuthedDashboardRoute: typeof AuthedDashboardRoute
   AuthedIngredientsRoute: typeof AuthedIngredientsRouteWithChildren
   AuthedInviteTokenRoute: typeof AuthedInviteTokenRoute
@@ -566,6 +636,7 @@ interface AuthedRouteChildren {
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedBooksRoute: AuthedBooksRouteWithChildren,
+  AuthedChatRoute: AuthedChatRouteWithChildren,
   AuthedDashboardRoute: AuthedDashboardRoute,
   AuthedIngredientsRoute: AuthedIngredientsRouteWithChildren,
   AuthedInviteTokenRoute: AuthedInviteTokenRoute,
