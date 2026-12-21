@@ -43,6 +43,8 @@ export default defineSchema({
         todoList: v.optional(scope),
       }),
     ),
+    // Extra to-do lists pinned to this user's sidebar, in pin order
+    pinnedTodoLists: v.optional(v.array(v.id('todoLists'))),
   })
     .index('by_user', ['userId'])
     .index('by_household', ['householdId']),
@@ -180,6 +182,7 @@ export default defineSchema({
     userId: v.string(),
     householdId: v.optional(v.id('households')),
     name: v.string(),
+    emoji: v.optional(v.string()),
   })
     .index('by_user', ['userId', 'householdId'])
     .index('by_household', ['householdId']),

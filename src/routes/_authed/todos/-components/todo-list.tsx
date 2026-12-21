@@ -6,7 +6,18 @@ import { useMutation } from '@tanstack/react-query';
 import type { OptimisticLocalStore } from 'convex/browser';
 import { addDays, format, parseISO, startOfToday } from 'date-fns';
 import { partition, sortBy, upperFirst } from 'es-toolkit';
-import { CalendarCheck, CalendarClock, CalendarX, Edit, Flag, Hourglass, ListTodo, Plus, Trash } from 'lucide-react';
+import {
+  CalendarCheck,
+  CalendarClock,
+  CalendarX,
+  ChevronDown,
+  Edit,
+  Flag,
+  Hourglass,
+  ListTodo,
+  Plus,
+  Trash,
+} from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import { CheckListItem } from '@/components/check-list-item';
@@ -20,6 +31,8 @@ import {
   useScopeFilter,
 } from '@/components/scope';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
@@ -32,13 +45,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { Markdown } from '@/components/ui/markdown';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toastWithUndo } from '@/lib/toast';
 import { cn } from '@/lib/utils';
-import { TodoDialog } from './todo-dialog';
 import { daysUntil, getTodoPoints, PRIORITY_POINTS } from './todo-points';
-
-type EditableFields = Pick<Todo, 'title' | 'notes' | 'priority' | 'plannedDate' | 'dueDate'>;
+import { type TodoEditableFields, TodoSheet } from './todo-sheet';
 
 function patchTodos(localStore: OptimisticLocalStore, change: (todos: Todo[]) => Todo[]) {
   for (const { args, value } of localStore.getAllQueries(api.todos.getAll)) {
@@ -64,7 +76,7 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
   const { scope, setScope, filter, setFilter, matches } = useScopeFilter('todo');
   const { mutate: setTodoScope } = useMutation({ mutationFn: useConvexMutation(api.todos.setTodoScope) });
   const { mutateAsync: addTodo } = useMutation({ mutationFn: useConvexMutation(api.todos.add) });
-  const { mutate: updateTodo } = useMutation({
+  const { mutate: updateTodo, isPending: isUpdating } = useMutation({
     mutationFn: useConvexMutation(api.todos.update).withOptimisticUpdate((localStore, { id, ...fields }) =>
       patchTodos(localStore, (todos) => todos.map((todo) => (todo._id === id ? { ...todo, ...fields } : todo))),
     ),
@@ -85,8 +97,16 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
   });
 
   const [title, setTitle] = useState('');
-  const [editing, setEditing] = useState<Todo | null>(null);
-  const [editOpen, setEditOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<Id<'todos'> | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetSession, setSheetSession] = useState(0);
+  const selectedTodo = todos.find((todo) => todo._id === selectedId) ?? null;
+
+  const openSheet = (todo: Todo) => {
+    setSelectedId(todo._id);
+    setSheetSession((prev) => prev + 1);
+    setSheetOpen(true);
+  };
 
   const today = startOfToday();
   const todayKey = format(today, 'yyyy-MM-dd');
@@ -103,12 +123,13 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
     }
   };
 
-  const save = (todo: Todo, changes: Partial<EditableFields>) => {
+  const save = (todo: Todo, changes: Partial<TodoEditableFields>) => {
     const { title, notes, priority, plannedDate, dueDate } = todo;
     updateTodo({ id: todo._id, title, notes, priority, plannedDate, dueDate, ...changes });
   };
 
   const handleRemove = async (todo: Todo) => {
+    if (selectedId === todo._id) setSheetOpen(false);
     try {
       await removeTodo({ id: todo._id });
       const { title, notes, priority, plannedDate, dueDate } = todo;
@@ -172,7 +193,11 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
                 onCheckedChange={() => toggleCompleted({ id: todo._id })}
                 dimmed={!!todo.plannedDate && daysUntil(todo.plannedDate, today) > 1}
                 title={todo.title}
-                notes={todo.notes}
+                onSelect={() => openSheet(todo)}
+                selected={sheetOpen && selectedId === todo._id}
+                footer={
+                  todo.notes ? <TodoNotesDropdown notes={todo.notes} onEdit={() => openSheet(todo)} /> : undefined
+                }
                 description={
                   (todo.plannedDate || todo.dueDate || (isShared && todo.householdId && todo.completedBy)) && (
                     <>
@@ -260,12 +285,7 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        setEditing(todo);
-                        setEditOpen(true);
-                      }}
-                    >
+                    <DropdownMenuItem onSelect={() => openSheet(todo)}>
                       <Edit /> Edit
                     </DropdownMenuItem>
                     {!listId && (
@@ -281,8 +301,65 @@ export function TodoList({ todos, listId }: { todos: Todo[]; listId?: Id<'todoLi
           </AnimatePresence>
         </div>
       )}
-      <TodoDialog todo={editing} open={editOpen} onOpenChange={setEditOpen} />
+      <TodoSheet
+        todo={selectedTodo}
+        open={sheetOpen && !!selectedTodo}
+        session={sheetSession}
+        isSaving={isUpdating}
+        onSave={(fields) => {
+          if (!selectedTodo) return;
+          updateTodo({ id: selectedTodo._id, ...fields }, { onSuccess: () => setSheetOpen(false) });
+        }}
+        onOpenChange={setSheetOpen}
+      />
     </div>
+  );
+}
+
+/** First non-empty text line of a Markdown note for the collapsed snippet trigger. */
+function markdownSnippet(markdown: string) {
+  const lines = markdown
+    .replace(/&nbsp;|\u00a0/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*(?:```|~~~)/.test(line) && !/^\s*([-*_])(\s*\1){2,}\s*$/.test(line))
+    .map((line) =>
+      line
+        .replace(/^\s{0,3}(?:#{1,6}\s+|>\s*|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+\.\s+)/, '')
+        .replace(/\*\*|__|~~|`/g, '')
+        .replace(/(^|\s)[*_](?=\S)|(?<=\S)[*_](?=\s|$|[.,!?;:])/g, '$1')
+        .trim(),
+    )
+    .filter(Boolean);
+  if (lines.length === 0) return '';
+  return lines.length > 1 ? `${lines[0]}…` : lines[0];
+}
+
+function TodoNotesDropdown({ notes, onEdit }: { notes: string; onEdit: () => void }) {
+  const [open, setOpen] = useState(false);
+  const snippet = markdownSnippet(notes);
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="min-w-0">
+      <CollapsibleTrigger asChild>
+        <button
+          type="button"
+          className="flex max-w-full items-center gap-1 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-180')} />
+          <span className="truncate">{open ? 'Notes' : snippet || 'Notes'}</span>
+        </button>
+      </CollapsibleTrigger>
+      <CollapsibleContent data-no-row-select className="mt-2 cursor-auto border-t pt-2">
+        <Markdown>{notes}</Markdown>
+        <div className="mt-2 flex justify-end">
+          <Button type="button" variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-xs" onClick={onEdit}>
+            <Edit className="size-3" /> Edit notes
+          </Button>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

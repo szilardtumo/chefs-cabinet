@@ -42,6 +42,7 @@ export function ListPicker({ lists, list, onSelect }: ListPickerProps) {
           </TabsTrigger>
           {lists.map((item) => (
             <TabsTrigger key={item._id} value={item._id} className="flex-none">
+              {item.emoji && <span aria-hidden>{item.emoji}</span>}
               {isShared && (item.householdId ? <Users aria-label="Household" /> : <Lock aria-label="Private" />)}
               {item.name}
             </TabsTrigger>
@@ -63,6 +64,7 @@ export function ListPicker({ lists, list, onSelect }: ListPickerProps) {
                   <DropdownMenuRadioItem value="main">Main</DropdownMenuRadioItem>
                   {lists.map((item) => (
                     <DropdownMenuRadioItem key={item._id} value={item._id}>
+                      {item.emoji && <span aria-hidden>{item.emoji}</span>}
                       {item.name}
                     </DropdownMenuRadioItem>
                   ))}

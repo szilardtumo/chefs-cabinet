@@ -31,14 +31,17 @@ function TodosComponent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-3xl font-bold tracking-tight">{list?.name ?? 'To-dos'}</h1>
-          {list && <ListActions list={list} onDeleted={() => navigate({ search: {} })} />}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
+            {list?.emoji && <span aria-hidden>{list.emoji}</span>}
+            <span>{list?.name ?? 'To-dos'}</span>
+          </h1>
+          <p className="text-muted-foreground">
+            {open} to do · {todos.length - open} done today
+          </p>
         </div>
-        <p className="text-muted-foreground">
-          {open} to do · {todos.length - open} done today
-        </p>
+        {list && <ListActions list={list} onDeleted={() => navigate({ search: {} })} />}
       </div>
       <ListPicker lists={lists} list={list} onSelect={(id) => navigate({ search: { list: id } })} />
       <TodoList key={list?._id ?? 'main'} todos={todos} listId={list?._id} />

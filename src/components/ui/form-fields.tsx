@@ -95,12 +95,12 @@
  */
 
 import type { AnyFieldApi } from '@tanstack/react-form';
-import EmojiPicker from 'emoji-picker-react';
 import { RotateCcw, Smile, Upload, X } from 'lucide-react';
 import * as React from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { EmojiPicker, EmojiPickerContent, EmojiPickerFooter, EmojiPickerSearch } from '@/components/ui/emoji-picker';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   FileUpload,
@@ -480,18 +480,23 @@ export function FieldEmojiPicker({ field, label, description, hideError, showRem
       {description && <FieldDescription>{description}</FieldDescription>}
       <Popover modal open={emojiPickerOpen} onOpenChange={setEmojiPickerOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline" className="size-9! p-0 shadow-sm" type="button">
+          <Button
+            variant="outline"
+            className="size-9! p-0 shadow-sm"
+            type="button"
+            aria-label={field.state.value ? `Icon: ${field.state.value}` : 'Choose icon'}
+          >
             {field.state.value ? (
-              <span className="text-2xl">{field.state.value}</span>
+              <span className="text-lg leading-none">{field.state.value}</span>
             ) : (
               <Smile className="h-4 w-4 text-muted-foreground" />
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-full p-0 overflow-hidden" align="start">
-          <div className="flex items-center justify-between border-b px-4 py-2">
-            <span className="text-sm font-medium">Emoji</span>
-            {showRemove && field.state.value && (
+        <PopoverContent className="w-fit overflow-hidden p-0" align="start">
+          {showRemove && field.state.value && (
+            <div className="flex items-center justify-between border-b px-3 py-1.5">
+              <span className="text-xs text-muted-foreground">Selected: {field.state.value}</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -500,18 +505,23 @@ export function FieldEmojiPicker({ field, label, description, hideError, showRem
                   field.handleChange('');
                   setEmojiPickerOpen(false);
                 }}
-                className="h-auto px-2 py-1 text-xs"
+                className="h-auto px-2 py-0.5 text-xs"
               >
                 Remove
               </Button>
-            )}
-          </div>
+            </div>
+          )}
           <EmojiPicker
-            onEmojiClick={(emojiData) => {
-              field.handleChange(emojiData.emoji);
+            className="h-[342px]"
+            onEmojiSelect={({ emoji }) => {
+              field.handleChange(emoji);
               setEmojiPickerOpen(false);
             }}
-          />
+          >
+            <EmojiPickerSearch />
+            <EmojiPickerContent />
+            <EmojiPickerFooter />
+          </EmojiPicker>
         </PopoverContent>
       </Popover>
       {!hideError && <FieldError>{getErrorMessages(field.state.meta.errors)}</FieldError>}

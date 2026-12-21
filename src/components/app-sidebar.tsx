@@ -1,5 +1,9 @@
+import { api } from '@convex/_generated/api';
+import { convexQuery } from '@convex-dev/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
-import { BookOpen, Carrot, Home, Library, ListTodo, Settings, ShoppingCart } from 'lucide-react';
+import { useConvexAuth } from 'convex/react';
+import { BookOpen, Carrot, Home, Library, ListTodo, Pin, Settings, ShoppingCart } from 'lucide-react';
 import { useEffect } from 'react';
 import { Logo } from '@/components/logo';
 import { ModeToggle } from '@/components/mode-toggle';
@@ -11,6 +15,7 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -43,17 +48,19 @@ const navItems = [
     icon: ShoppingCart,
     to: '/shopping',
   },
-  {
-    label: 'To-dos',
-    icon: ListTodo,
-    to: '/todos',
-  },
-];
+] as const;
 
 export function AppSidebar() {
   const { isMobile, openMobile, setOpenMobile } = useSidebar();
   const router = useRouter();
-  const open = useLocation({ select: (location) => location.state.sidebar === true });
+  const location = useLocation();
+  const open = location.state.sidebar === true;
+  const { isAuthenticated } = useConvexAuth();
+  const { data: pinnedLists = [] } = useQuery(convexQuery(api.todoLists.getPinned, isAuthenticated ? {} : 'skip'));
+
+  const onTodos = location.pathname === '/todos' || location.pathname === '/todos/';
+  const activeListId = onTodos ? (location.search as { list?: string }).list : undefined;
+  const isPinnedListActive = activeListId !== undefined && pinnedLists.some((list) => list._id === activeListId);
 
   // The mobile drawer is open while its history entry is current, so Android's back gesture closes it, and the page
   // screenshot Chrome shows when swiping back is taken before the drawer opened. On mobile, Sidebar passes open and
@@ -98,6 +105,45 @@ export function AppSidebar() {
                       <navItem.icon /> {navItem.label}
                     </Link>
                   </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={onTodos && !isPinnedListActive}
+                  tooltip="To-dos"
+                  className="data-[active=true]:[&>svg]:text-brand"
+                >
+                  <Link to="/todos" search={{}} replace={open}>
+                    <ListTodo /> To-dos
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {pinnedLists.map((list) => (
+                <SidebarMenuItem key={list._id}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={activeListId === list._id}
+                    tooltip={list.name}
+                    className="pr-7 data-[active=true]:[&>svg]:text-brand"
+                  >
+                    <Link to="/todos" search={{ list: list._id }} replace={open}>
+                      {list.emoji ? (
+                        <span
+                          className="flex size-4 shrink-0 items-center justify-center text-sm leading-none"
+                          aria-hidden
+                        >
+                          {list.emoji}
+                        </span>
+                      ) : (
+                        <ListTodo />
+                      )}
+                      <span>{list.name}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                  <SidebarMenuBadge className="text-muted-foreground/60 peer-hover/menu-button:text-muted-foreground peer-data-[active=true]/menu-button:text-muted-foreground">
+                    <Pin className="size-3" aria-hidden />
+                  </SidebarMenuBadge>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

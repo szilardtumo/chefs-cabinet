@@ -440,5 +440,13 @@ async function splitOff(ctx: MutationCtx, member: Doc<'users'>) {
     .collect();
   for (const item of privateItems) await repoint(item);
 
-  await ctx.db.patch(member._id, { householdId });
+  let pinnedTodoLists = member.pinnedTodoLists;
+  if (pinnedTodoLists?.length) {
+    const lists = await Promise.all(pinnedTodoLists.map((id) => ctx.db.get(id)));
+    pinnedTodoLists = lists
+      .filter((list): list is Doc<'todoLists'> => list !== null && !list.householdId && list.userId === member.userId)
+      .map((list) => list._id);
+  }
+
+  await ctx.db.patch(member._id, { householdId, pinnedTodoLists });
 }
