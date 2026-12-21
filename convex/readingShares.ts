@@ -236,6 +236,29 @@ export const friends = authenticatedQuery({
   },
 });
 
+export const getBook = authenticatedQuery({
+  args: { userId: v.string(), id: v.id('books') },
+  handler: async (ctx, { userId, id }) => {
+    const book = await ctx.db.get(id);
+    if (!book || book.userId !== userId || book.private || !(await findShare(ctx, userId, ctx.userId))) {
+      throw new NotFoundError('books', id);
+    }
+    const [owner, detailedBook, readingEvents] = await Promise.all([
+      withProfile(ctx, userId, {}),
+      withDetails(ctx, book),
+      ctx.db
+        .query('readingEvents')
+        .withIndex('by_book_and_at', (q) => q.eq('bookId', book._id))
+        .collect(),
+    ]);
+    return {
+      owner,
+      book: omit(detailedBook, ['notes']),
+      readingEvents,
+    };
+  },
+});
+
 export const getSharedBook = internalQuery({
   args: { id: v.id('books'), viewerId: v.string() },
   handler: async (ctx, { id, viewerId }) => {

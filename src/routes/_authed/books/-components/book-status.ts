@@ -1,4 +1,5 @@
 import type { api } from '@convex/_generated/api';
+import type { Doc } from '@convex/_generated/dataModel';
 import type { FunctionReturnType } from 'convex/server';
 import { Bookmark, BookOpen, CircleCheck, CircleX, type LucideIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
@@ -7,6 +8,28 @@ import type { Badge } from '@/components/ui/badge';
 // Kept out of the component files so editing them stays a Fast Refresh instead of a full page reload
 
 export type BookStatus = FunctionReturnType<typeof api.books.getAll>[number]['status'];
+export type ReadingFormat = NonNullable<Doc<'books'>['readingFormat']>;
+
+export const READING_FORMAT_LABELS: Record<ReadingFormat, string> = {
+  book: 'Book',
+  ebook: 'eBook',
+  audiobook: 'Audiobook',
+  pdf: 'PDF',
+  article: 'Article',
+};
+
+const titleAndAuthor = (book: { title: string; author: string }) =>
+  `${book.title}|${book.author}`.toLowerCase().replace(/\s+/g, ' ');
+
+/** Finds the matching copy of a book in a list: same ISBN, or same normalized title and author. */
+export function findOwnCopy<T extends { title: string; author: string; isbn?: string }>(
+  book: { title: string; author: string; isbn?: string },
+  myBooks: T[],
+) {
+  return myBooks.find(
+    (mine) => (book.isbn && mine.isbn === book.isbn) || titleAndAuthor(mine) === titleAndAuthor(book),
+  );
+}
 
 export const BOOK_STATUSES = [
   'not_started',

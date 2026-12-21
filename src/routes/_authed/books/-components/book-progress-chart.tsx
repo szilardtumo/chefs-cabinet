@@ -1,6 +1,4 @@
-import { api } from '@convex/_generated/api';
-import { convexQuery } from '@convex-dev/react-query';
-import { useQuery } from '@tanstack/react-query';
+import type { api } from '@convex/_generated/api';
 import type { FunctionReturnType } from 'convex/server';
 import { addHours, format, startOfDay } from 'date-fns';
 import { groupBy, sumBy } from 'es-toolkit';
@@ -8,14 +6,15 @@ import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 
 type Book = FunctionReturnType<typeof api.books.getById>;
+type ReadingEvent = FunctionReturnType<typeof api.readingEvents.getForBook>[number];
+type ChartBook = Pick<Book, 'startedAt' | 'completedAt' | 'cancelledAt' | 'pageCount'>;
 
 const chartConfig = {
   pagesRead: { label: 'Page', color: 'var(--brand)' },
 } satisfies ChartConfig;
 
-/** The page reached on each day you read the book; hidden until some reading is logged. */
-export function BookProgressChart({ book }: { book: Book }) {
-  const { data: events } = useQuery(convexQuery(api.readingEvents.getForBook, { bookId: book._id }));
+/** The page reached on each day of logged reading for one book; hidden until some reading is logged. */
+export function BookProgressChart({ book, events }: { book: ChartBook; events?: ReadingEvent[] }) {
   if (!events?.length) return null;
 
   // Reading days sit at midday, so reading on the start day still comes after the line's start at midnight

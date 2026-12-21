@@ -1,30 +1,40 @@
 import { api } from '@convex/_generated/api';
 import { convexQuery } from '@convex-dev/react-query';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
-import type { FunctionReturnType } from 'convex/server';
-import { differenceInDays, eachDayOfInterval, endOfYear, format, startOfDay, startOfToday } from 'date-fns';
-import { countBy, groupBy, mean, range, sortBy, sumBy } from 'es-toolkit';
+import { createFileRoute } from '@tanstack/react-router';
+import { groupBy, mean, sortBy, sumBy } from 'es-toolkit';
 import { ChartNoAxesColumn } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, Pie, PieChart, XAxis, YAxis } from 'recharts';
+import { useState } from 'react';
 import { z } from 'zod';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  type ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-} from '@/components/ui/chart';
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserAvatar } from '@/components/user-avatar';
 import { cn } from '@/lib/utils';
 import { BookCover } from './-components/book-cover';
+import { BookLink } from './-components/book-link';
 import { ReaderPicker } from './-components/reader-picker';
-import { countDaysRead, formatDaysRead, getPagesByDay, getThisWeek } from './-components/reading-days';
+import { ReadingActivityCard } from './-components/reading-activity-list';
+import {
+  countDaysRead,
+  formatDaysRead,
+  getDaysToFinish,
+  getPagesByDay,
+  getThisWeek,
+  mergeReadingSessions,
+} from './-components/reading-days';
+import {
+  type FinishedBook,
+  getStatsBucketKey,
+  getStatsBuckets,
+  ReadingProgressCharts,
+  readerFirstName,
+  type StatsBook,
+  type StatsReader,
+  type StatsReaderRow,
+} from './-components/stats-charts';
+import { buildYearCalendar, YearActivityGrid, YearActivityLegend } from './-components/year-activity-grid';
 
 export const Route = createFileRoute('/_authed/books/stats')({
   // Books are grouped by the reader's local month and year, which the server can't know
@@ -39,24 +49,6 @@ export const Route = createFileRoute('/_authed/books/stats')({
     readers: z.array(z.string()).min(1).optional().catch(undefined),
   }),
 });
-
-const MONTHS = Array.from({ length: 12 }, (_, month) =>
-  new Date(2000, month).toLocaleString('en-US', { month: 'short' }),
-);
-
-const booksChartConfig = {
-  count: { label: 'Books', color: 'var(--brand)' },
-} satisfies ChartConfig;
-
-const pagesChartConfig = {
-  pages: { label: 'Pages', color: 'var(--brand)' },
-} satisfies ChartConfig;
-
-// Someone's shared book, which has all a book of the user has but the notes
-type Reader = FunctionReturnType<typeof api.readingShares.getReaders>[number];
-type StatsBook = Reader['books'][number];
-
-const firstName = (reader: Reader) => (reader.isMe ? 'You' : reader.name.split(' ')[0]);
 
 function BookStatsComponent() {
   const search = Route.useSearch();
@@ -80,7 +72,7 @@ function BookStatsComponent() {
     search.year === 'all' || (search.year && years.includes(search.year)) ? search.year : Math.max(...years);
   const isAll = period === 'all';
   const [single] = readers.length === 1 ? readers : [];
-  const names = new Intl.ListFormat('en-US').format(readers.map(firstName));
+  const names = new Intl.ListFormat('en-US').format(readers.map(readerFirstName));
 
   return (
     <div className="flex flex-col gap-6">
@@ -89,7 +81,7 @@ function BookStatsComponent() {
           <h1 className="text-3xl font-bold tracking-tight">Reading stats</h1>
           <p className="text-muted-foreground">
             {single
-              ? `${single.isMe ? 'Your' : `${firstName(single)}'s`} ${isAll ? 'whole reading history' : `${period} in books`}`
+              ? `${single.isMe ? 'Your' : `${readerFirstName(single)}'s`} ${isAll ? 'whole reading history' : `${period} in books`}`
               : `${names}, ${isAll ? 'all time' : `in ${period}`}`}
           </p>
         </div>
@@ -144,16 +136,14 @@ function BookStatsComponent() {
             )}
           </EmptyHeader>
         </Empty>
-      ) : single ? (
-        <Stats reader={single} period={period} years={years} />
       ) : (
-        <Comparison readers={readers} period={period} />
+        <UnifiedStats readers={readers} period={period} years={years} />
       )}
     </div>
   );
 }
 
-function getFinishedBooks(books: StatsBook[], period: number | 'all') {
+function getFinishedBooks(books: StatsBook[], period: number | 'all'): FinishedBook[] {
   return books
     .flatMap((book) =>
       book.status === 'done' && book.completedAt !== undefined
@@ -164,408 +154,367 @@ function getFinishedBooks(books: StatsBook[], period: number | 'all') {
     .sort((a, b) => a.completedAt - b.completedAt);
 }
 
-function getTiles(periodBooks: ReturnType<typeof getFinishedBooks>) {
-  // Books marked finished without a start date get both dates set at once, which says nothing about reading time
-  const daysToFinish = periodBooks.flatMap((book) =>
-    book.startedAt === undefined || book.startedAt === book.completedAt
-      ? []
-      : [Math.max(1, differenceInDays(book.completedAt, book.startedAt))],
-  );
-  const ratings = periodBooks.flatMap((book) => (book.rating === undefined ? [] : [book.rating]));
-  return [
-    { label: 'Books read', value: periodBooks.length },
-    // Books marked finished without logging progress still count their full length
-    {
-      label: 'Pages read',
-      value: sumBy(periodBooks, (book) => book.pagesRead || (book.pageCount ?? 0)).toLocaleString('en-US'),
-    },
-    { label: 'Avg. days to finish', value: daysToFinish.length ? Math.round(mean(daysToFinish)) : '–' },
-    { label: 'Avg. rating', value: ratings.length ? `${mean(ratings).toFixed(1)} ★` : '–' },
-  ];
-}
+/** Unified 2-column bento layout shared by single-reader and multi-reader views. */
+function UnifiedStats({ readers, period, years }: { readers: StatsReader[]; period: number | 'all'; years: number[] }) {
+  const isSingle = readers.length === 1;
+  const calendar = buildYearCalendar(period);
+  const inPeriod = (timestamp: number) => period === 'all' || new Date(timestamp).getFullYear() === period;
 
-/** The months of a year, or the years from the first to the last given, to group finished books by. */
-function getBuckets(period: number | 'all', years: number[]) {
-  return period === 'all'
-    ? range(Math.min(...years), Math.max(...years) + 1).map((key) => ({ key, label: String(key) }))
-    : MONTHS.map((label, key) => ({ key, label }));
-}
-
-const bucketKey = (period: number | 'all', book: { completedDate: Date }) =>
-  period === 'all' ? book.completedDate.getFullYear() : book.completedDate.getMonth();
-
-/** Several readers side by side: their numbers in one table, and the books they finished over the period. */
-function Comparison({ readers, period }: { readers: Reader[]; period: number | 'all' }) {
-  const rows = sortBy(
-    readers.map((reader, index) => {
+  const rows: StatsReaderRow[] = sortBy(
+    readers.map((reader) => {
       const periodBooks = getFinishedBooks(reader.books, period);
+      const daysToFinish = periodBooks.flatMap((book) => {
+        const days = getDaysToFinish(book);
+        return days === undefined ? [] : [days];
+      });
+      const ratings = periodBooks.flatMap((book) => (book.rating === undefined ? [] : [book.rating]));
+      const pagesByDay = getPagesByDay(reader.readingEvents);
+      const periodEvents = reader.readingEvents.filter((event) => inPeriod(event.at));
+      const sessionPages = Object.values(groupBy(periodEvents, (event) => event.bookId))
+        .flatMap((bookEvents) => mergeReadingSessions(bookEvents))
+        .map((session) => session.pagesDelta)
+        .filter((pages) => pages > 0);
+
       return {
         reader,
-        key: `reader${index}`,
         periodBooks,
-        tiles: getTiles(periodBooks),
-        daysThisWeek: countDaysRead(getThisWeek(getPagesByDay(reader.readingEvents))),
+        booksCount: periodBooks.length,
+        pagesRead: sumBy(periodBooks, (book) => book.pagesRead || (book.pageCount ?? 0)),
+        avgDays: daysToFinish.length ? Math.round(mean(daysToFinish)) : undefined,
+        avgRating: ratings.length ? `${mean(ratings).toFixed(1)} ★` : undefined,
+        pagesByDay,
+        daysThisWeek: countDaysRead(getThisWeek(pagesByDay)),
+        daysReadInCalendar: calendar.inRangeDays.filter((day) => (pagesByDay[day.getTime()] ?? 0) > 0).length,
+        avgPagesPerSession: sessionPages.length ? Math.round(mean(sessionPages)) : undefined,
         readingNow: reader.books.filter((book) => book.status === 'in_progress'),
       };
     }),
-    [(row) => -row.periodBooks.length],
-  );
-  const now = new Date();
-  // The current year stops at this month, so the lines don't run flat into the future
-  const buckets = getBuckets(
-    period,
-    rows.flatMap((row) => row.periodBooks.map((book) => book.completedDate.getFullYear())),
-  ).filter((bucket) => period !== now.getFullYear() || bucket.key <= now.getMonth());
-  const chartData = buckets.map((bucket) => ({
-    label: bucket.label,
-    ...Object.fromEntries(
-      rows.map((row) => [row.key, row.periodBooks.filter((book) => bucketKey(period, book) <= bucket.key).length]),
-    ),
+    [(row) => -row.booksCount],
+  ).map((row, index) => ({
+    ...row,
+    key: `reader${index}`,
+    color: isSingle ? 'var(--brand)' : `var(--chart-${(index % 6) + 1})`,
   }));
-  const chartConfig = Object.fromEntries(
-    rows.map((row, index) => [row.key, { label: firstName(row.reader), color: `var(--chart-${(index % 5) + 1})` }]),
-  ) satisfies ChartConfig;
 
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Side by side</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Reader</TableHead>
-                {rows[0].tiles.map((tile) => (
-                  <TableHead key={tile.label} className="text-right">
-                    {tile.label}
-                  </TableHead>
-                ))}
-                <TableHead className="text-right">This week</TableHead>
-                <TableHead>Reading now</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map(({ reader, tiles, daysThisWeek, readingNow }) => (
-                <TableRow key={reader.userId}>
-                  <TableCell>
-                    <span className="flex items-center gap-2 font-medium">
-                      <UserAvatar user={reader} size="sm" />
-                      {firstName(reader)}
-                    </span>
-                  </TableCell>
-                  {tiles.map((tile) => (
-                    <TableCell key={tile.label} className="text-right tabular-nums">
-                      {tile.value}
-                    </TableCell>
-                  ))}
-                  <TableCell className="text-right tabular-nums">
-                    {daysThisWeek} {daysThisWeek === 1 ? 'day' : 'days'}
-                  </TableCell>
-                  <TableCell>
-                    <span className="flex gap-1">
-                      {readingNow.slice(0, 4).map((book) => (
-                        <span
-                          key={book._id}
-                          title={`${book.title}${book.progressPercent === undefined ? '' : ` · ${book.progressPercent}%`}`}
-                        >
-                          <BookCover book={book} className="w-7" />
-                        </span>
-                      ))}
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Books finished</CardTitle>
-          <CardDescription>The running total, by {period === 'all' ? 'year' : 'month'}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
-            <LineChart accessibilityLayer data={chartData} margin={{ top: 8, right: 24 }}>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} />
-              <ChartTooltip content={<ChartTooltipContent />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              {rows.map((row) => (
-                <Line
-                  key={row.key}
-                  dataKey={row.key}
-                  type="monotone"
-                  stroke={`var(--color-${row.key})`}
-                  strokeWidth={2}
-                  dot={false}
-                />
-              ))}
-            </LineChart>
-          </ChartContainer>
-        </CardContent>
-      </Card>
-    </>
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-6">
+        <OverviewCard rows={rows} period={period} years={years} calendar={calendar} />
+        <FinishedShelfCard rows={rows} period={period} years={years} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        <TopGenresCard rows={rows} />
+        <ReadingActivityCard readers={rows.map((row) => row.reader)} period={period} />
+      </div>
+    </div>
   );
 }
 
-/** One reader's stats; covers link to the books when they're the user's own. */
-function Stats({ reader, period, years }: { reader: Reader; period: number | 'all'; years: number[] }) {
-  const name = reader.isMe ? undefined : firstName(reader);
-  const isAll = period === 'all';
-  const unit = isAll ? 'year' : 'month';
-  const periodBooks = getFinishedBooks(reader.books, period);
-  const booksByBucket = groupBy(periodBooks, (book) => bucketKey(period, book));
-  // All time includes years without a finished book, like a single year includes empty months
-  const buckets = getBuckets(period, years).map((bucket) => {
-    const bucketBooks = booksByBucket[bucket.key] ?? [];
-    return { ...bucket, books: bucketBooks, count: bucketBooks.length };
-  });
-  // Books carry several genres each, so a catch-all slice would dwarf the top genres; show only those
-  const genreData = Object.entries(
-    countBy(
-      periodBooks.flatMap((book) => book.genres),
-      (genre) => genre,
-    ),
-  )
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 6)
-    // Chart config keys become CSS variables, so slices use generated keys instead of genre names
-    .map(([genre, count], index) => ({ key: `genre${index}`, genre, count, fill: `var(--chart-${index + 1})` }));
-  const genresChartConfig = Object.fromEntries(
-    genreData.map((slice) => [slice.key, { label: slice.genre, color: slice.fill }]),
-  ) satisfies ChartConfig;
-
+function ReadingNowCovers({ reader, books }: { reader: StatsReader; books: StatsBook[] }) {
+  if (books.length === 0) return null;
   return (
-    <>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {getTiles(periodBooks).map((tile) => (
-          <Card key={tile.label}>
-            <CardHeader>
-              <CardDescription>{tile.label}</CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{tile.value}</CardTitle>
-            </CardHeader>
-          </Card>
-        ))}
-      </div>
-
-      <PagesPerDayCard reader={reader} period={period} />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Books per {unit}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={booksChartConfig} className="aspect-auto h-56 w-full">
-              <BarChart accessibilityLayer data={buckets} margin={{ top: 20 }}>
-                <CartesianGrid vertical={false} />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
-                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                <Bar
-                  dataKey="count"
-                  fill="var(--color-count)"
-                  fillOpacity={0.7}
-                  activeBar={{ fillOpacity: 1 }}
-                  radius={4}
-                >
-                  <LabelList
-                    position="top"
-                    offset={8}
-                    className="fill-muted-foreground"
-                    fontSize={12}
-                    formatter={(value) => value || ''}
-                  />
-                </Bar>
-              </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Top genres</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {genreData.length === 0 ? (
-              <p className="py-12 text-center text-sm text-muted-foreground">No genres on these books yet</p>
-            ) : (
-              <ChartContainer config={genresChartConfig} className="aspect-auto h-64 w-full">
-                <PieChart>
-                  <ChartTooltip content={<ChartTooltipContent nameKey="key" hideLabel />} />
-                  <Pie
-                    data={genreData}
-                    dataKey="count"
-                    nameKey="key"
-                    innerRadius="40%"
-                    outerRadius="65%"
-                    stroke="var(--card)"
-                    strokeWidth={2}
-                    labelLine={{ stroke: 'var(--muted-foreground)' }}
-                    label={({ payload, x, y, textAnchor }) => (
-                      <text
-                        x={x}
-                        y={y}
-                        textAnchor={textAnchor}
-                        dominantBaseline="central"
-                        className="fill-foreground text-xs"
-                      >
-                        {payload.genre}
-                      </text>
-                    )}
-                  />
-                </PieChart>
-              </ChartContainer>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{isAll ? 'Everything finished' : `Finished in ${period}`}</CardTitle>
-          <CardDescription>
-            Every book {name ?? 'you'} finished, by {unit}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {buckets.map((bucket) => (
-            <div
-              key={bucket.key}
-              className={cn(
-                'flex min-h-28 flex-col gap-2 rounded-lg border p-3',
-                bucket.count === 0 && 'border-dashed',
-              )}
-            >
-              <div className="flex items-baseline justify-between text-sm">
-                <span className="font-medium">{bucket.label}</span>
-                <span className="tabular-nums text-muted-foreground">{bucket.count}</span>
-              </div>
-              {bucket.count > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {bucket.books.map((book) =>
-                    reader.isMe ? (
-                      <Link key={book._id} to="/books/$bookId" params={{ bookId: book._id }} title={book.title}>
-                        <BookCover book={book} className="w-10 transition-shadow hover:shadow-lg" />
-                      </Link>
-                    ) : (
-                      <BookCover key={book._id} book={book} className="w-10" />
-                    ),
-                  )}
-                </div>
-              ) : (
-                <span className="text-xs text-muted-foreground">Nothing finished</span>
-              )}
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    </>
+    <div className="flex items-center gap-1">
+      {books.slice(0, 4).map((book) => (
+        <BookLink
+          key={book._id}
+          bookId={book._id}
+          userId={reader.isMe ? undefined : reader.userId}
+          title={`${book.title}${book.progressPercent === undefined ? '' : ` · ${book.progressPercent}%`}`}
+        >
+          <BookCover book={book} className="w-7 transition-shadow hover:shadow-md" />
+        </BookLink>
+      ))}
+    </div>
   );
 }
 
-function PagesPerDayCard({ reader, period }: { reader: Reader; period: number | 'all' }) {
-  const { readingEvents } = reader;
-  const name = reader.isMe ? undefined : firstName(reader);
+/** Merged card holding per-reader summary stats, Reading now covers, full-year circle calendars, and the Books/Pages chart. */
+function OverviewCard({
+  rows,
+  period,
+  years,
+  calendar,
+}: {
+  rows: StatsReaderRow[];
+  period: number | 'all';
+  years: number[];
+  calendar: ReturnType<typeof buildYearCalendar>;
+}) {
   const { data: settings } = useSuspenseQuery(convexQuery(api.users.getSettings, {}));
-  const goal = reader.isMe ? settings.weeklyReadingGoal : undefined;
-  const pagesByDay = getPagesByDay(readingEvents);
-  const today = startOfToday();
-  const daysThisWeek = countDaysRead(getThisWeek(pagesByDay));
-
-  // Starts at the first logged reading, so days before tracking existed don't show as days without reading
-  const firstDay = readingEvents.length ? startOfDay(readingEvents[0].at) : undefined;
-  const periodStart = period === 'all' ? firstDay : firstDay && new Date(Math.max(+firstDay, +new Date(period, 0)));
-  const periodEnd = period === 'all' ? today : new Date(Math.min(+today, +startOfDay(endOfYear(new Date(period, 0)))));
-  const days =
-    periodStart && periodStart <= periodEnd
-      ? eachDayOfInterval({ start: periodStart, end: periodEnd }).map((day) => ({
-          day: day.getTime(),
-          pages: pagesByDay[day.getTime()] ?? 0,
-        }))
-      : [];
-
-  // A session is a run of updates on one book less than 30 minutes apart
-  const periodEvents = readingEvents.filter(
-    (event) => days.length && event.at >= days[0].day && startOfDay(event.at) <= periodEnd,
-  );
-  const sessionPages: number[] = [];
-  for (const bookEvents of Object.values(groupBy(periodEvents, (event) => event.bookId))) {
-    let previousAt = Number.NEGATIVE_INFINITY;
-    for (const event of bookEvents) {
-      if (event.at - previousAt >= 30 * 60 * 1000) sessionPages.push(0);
-      sessionPages[sessionPages.length - 1] += event.pagesDelta;
-      previousAt = event.at;
-    }
-  }
-  const readingSessions = sessionPages.filter((pages) => pages > 0);
-
-  const stats = [
-    {
-      label: 'This week',
-      value: formatDaysRead(daysThisWeek, goal),
-    },
-    { label: 'Days with reading', value: days.filter((day) => day.pages > 0).length },
-    { label: 'Pages per session', value: readingSessions.length ? Math.round(mean(readingSessions)) : '–' },
-  ];
+  const isSingle = rows.length === 1;
+  const [chartModeOverride, setChartModeOverride] = useState<'bar' | 'line'>();
+  const chartMode = chartModeOverride ?? (isSingle ? 'bar' : 'line');
+  const unit = period === 'all' ? 'year' : 'month';
+  const single = isSingle ? rows[0] : undefined;
+  const singleGoal = single?.reader.isMe ? settings.weeklyReadingGoal : undefined;
+  const singleStats = single
+    ? [
+        { label: 'Books read', value: single.booksCount },
+        { label: 'Pages read', value: single.pagesRead.toLocaleString('en-US') },
+        { label: 'Avg. days', value: single.avgDays ?? '–' },
+        { label: 'Avg. rating', value: single.avgRating ?? '–' },
+        { label: 'This week', value: formatDaysRead(single.daysThisWeek, singleGoal) },
+        { label: 'Pages / sess.', value: single.avgPagesPerSession ?? '–' },
+      ]
+    : [];
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pages per day</CardTitle>
-        <CardDescription>The pages {name ?? 'you'} logged on each day</CardDescription>
+        <CardTitle>{isSingle ? 'Overview' : 'Side by side'}</CardTitle>
+        <CardDescription>
+          {isSingle
+            ? `Summary and daily reading in ${calendar.rangeLabel}`
+            : `Summary, daily activity in ${calendar.rangeLabel}, and pace`}
+        </CardDescription>
+        <CardAction>
+          <YearActivityLegend />
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        {single ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="grid flex-1 grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-6">
+                {singleStats.map((stat) => (
+                  <div key={stat.label}>
+                    <p className="text-xs text-muted-foreground">{stat.label}</p>
+                    <p className="text-xl font-semibold tabular-nums">{stat.value}</p>
+                  </div>
+                ))}
+              </div>
+              <ReadingNowCovers reader={single.reader} books={single.readingNow} />
+            </div>
+
+            <YearActivityGrid
+              calendar={calendar}
+              pagesByDay={single.pagesByDay}
+              ariaLabel={`${single.reader.isMe ? 'Your' : `${single.reader.name}'s`} reading activity in ${calendar.rangeLabel}: ${single.daysReadInCalendar} days with reading`}
+            />
+          </div>
+        ) : (
+          <div className="flex flex-col divide-y">
+            {rows.map((row) => (
+              <div key={row.reader.userId} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="flex items-center gap-2 text-sm font-medium">
+                      <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
+                      <UserAvatar user={row.reader} size="sm" className="size-5" />
+                      <span>{readerFirstName(row.reader)}</span>
+                    </span>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+                      <span>
+                        <strong className="font-medium text-foreground">{row.booksCount}</strong>{' '}
+                        {row.booksCount === 1 ? 'book' : 'books'}
+                      </span>
+                      <span>
+                        <strong className="font-medium text-foreground">{row.pagesRead.toLocaleString('en-US')}</strong>{' '}
+                        pages
+                      </span>
+                      {row.avgDays !== undefined && <span>{row.avgDays}d avg</span>}
+                      {row.avgRating !== undefined && <span>{row.avgRating}</span>}
+                      <span>
+                        {row.daysThisWeek} {row.daysThisWeek === 1 ? 'day' : 'days'} this week
+                      </span>
+                      {row.avgPagesPerSession !== undefined && <span>{row.avgPagesPerSession}p/session</span>}
+                    </div>
+                  </div>
+                  <ReadingNowCovers reader={row.reader} books={row.readingNow} />
+                </div>
+
+                <YearActivityGrid
+                  calendar={calendar}
+                  pagesByDay={row.pagesByDay}
+                  ariaLabel={`${row.reader.isMe ? 'Your' : `${row.reader.name}'s`} reading activity in ${calendar.rangeLabel}: ${row.daysReadInCalendar} days with reading`}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
+        <Separator />
+
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-medium">{chartMode === 'bar' ? `Books per ${unit}` : 'Pages read'}</h3>
+              <p className="text-xs text-muted-foreground">
+                {chartMode === 'bar' ? `Finished in each ${unit}` : 'Running total · dots mark finished books'}
+              </p>
+            </div>
+            <Tabs value={chartMode} onValueChange={(next) => setChartModeOverride(next as 'bar' | 'line')}>
+              <TabsList className="h-7">
+                <TabsTrigger value="bar" className="px-2 text-xs">
+                  Books
+                </TabsTrigger>
+                <TabsTrigger value="line" className="px-2 text-xs">
+                  Pages
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+          <ReadingProgressCharts rows={rows} period={period} years={years} mode={chartMode} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function TopGenresCard({ rows }: { rows: StatsReaderRow[] }) {
+  const isSingle = rows.length === 1;
+  const genreTotals = new Map<string, { total: number; perReader: Map<string, number> }>();
+
+  for (const row of rows) {
+    for (const book of row.periodBooks) {
+      for (const genre of book.genres) {
+        const entry = genreTotals.get(genre) ?? { total: 0, perReader: new Map<string, number>() };
+        entry.total += 1;
+        entry.perReader.set(row.key, (entry.perReader.get(row.key) ?? 0) + 1);
+        genreTotals.set(genre, entry);
+      }
+    }
+  }
+
+  const topGenres = [...genreTotals.entries()].sort(([, a], [, b]) => b.total - a.total).slice(0, 6);
+  const maxTotal = topGenres[0]?.[1].total ?? 0;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Top genres</CardTitle>
+        <CardDescription>
+          {isSingle ? 'Most-read genres across finished books' : 'Shared genre breakdown across selected readers'}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {readingEvents.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            {name ? `${name} hasn't logged any reading yet` : 'Log your progress on a book to see the days you read'}
-          </p>
+        {topGenres.length === 0 ? (
+          <p className="py-12 text-center text-sm text-muted-foreground">No genres on these books yet</p>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-4">
-              {stats.map((stat) => (
-                <div key={stat.label}>
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-2xl font-semibold tabular-nums">{stat.value}</p>
-                </div>
-              ))}
+            <div className="flex flex-col gap-3">
+              {topGenres.map(([genre, { total, perReader }]) => {
+                const breakdown = rows
+                  .flatMap((row) => {
+                    const count = perReader.get(row.key) ?? 0;
+                    return count > 0 ? [`${readerFirstName(row.reader)} ${count}`] : [];
+                  })
+                  .join(', ');
+
+                return (
+                  <div
+                    key={genre}
+                    className="flex flex-col gap-1"
+                    title={isSingle ? undefined : `${genre}: ${breakdown}`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="truncate font-medium">{genre}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{total}</span>
+                    </div>
+                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+                      {rows.map((row) => {
+                        const count = perReader.get(row.key) ?? 0;
+                        if (count === 0) return null;
+                        return (
+                          <div
+                            key={row.key}
+                            style={{ width: `${(count / maxTotal) * 100}%`, backgroundColor: row.color }}
+                            className="h-full transition-all"
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            {days.length === 0 ? (
-              <p className="py-12 text-center text-sm text-muted-foreground">No reading logged in {period}</p>
-            ) : (
-              <ChartContainer config={pagesChartConfig} className="aspect-auto h-56 w-full">
-                <LineChart accessibilityLayer data={days} margin={{ top: 8, right: 24 }}>
-                  <CartesianGrid vertical={false} />
-                  <XAxis
-                    dataKey="day"
-                    type="number"
-                    scale="time"
-                    domain={['dataMin', 'dataMax']}
-                    tickFormatter={(day: number) => format(day, period === 'all' ? 'MMM yyyy' : 'MMM d')}
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    minTickGap={32}
-                  />
-                  <YAxis tickLine={false} axisLine={false} width={40} allowDecimals={false} />
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        labelFormatter={(_, payload) => format(payload[0].payload.day, 'EEE, MMM d, yyyy')}
-                        formatter={(value) => <span className="tabular-nums">{value} pages</span>}
-                      />
-                    }
-                  />
-                  <Line dataKey="pages" type="monotone" stroke="var(--color-pages)" strokeWidth={2} dot={false} />
-                </LineChart>
-              </ChartContainer>
+
+            {!isSingle && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1 text-xs text-muted-foreground">
+                {rows.map((row) => (
+                  <span key={row.key} className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full" style={{ backgroundColor: row.color }} />
+                    {readerFirstName(row.reader)}
+                  </span>
+                ))}
+              </div>
             )}
           </>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function FinishedShelfCard({
+  rows,
+  period,
+  years,
+}: {
+  rows: StatsReaderRow[];
+  period: number | 'all';
+  years: number[];
+}) {
+  const isSingle = rows.length === 1;
+  const isAll = period === 'all';
+  const unit = isAll ? 'year' : 'month';
+  const allFinished = rows
+    .flatMap((row) => row.periodBooks.map((book) => ({ book, reader: row.reader })))
+    .sort((a, b) => a.book.completedAt - b.book.completedAt);
+  const itemsByBucket = groupBy(allFinished, ({ book }) => getStatsBucketKey(period, book));
+  const buckets = getStatsBuckets(period, years).map((bucket) => {
+    const items = itemsByBucket[bucket.key] ?? [];
+    return { ...bucket, items, count: items.length };
+  });
+
+  const singleReader = isSingle ? rows[0].reader : undefined;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{isAll ? 'Everything finished' : `Finished in ${period}`}</CardTitle>
+        <CardDescription>
+          {singleReader
+            ? `Every book ${singleReader.isMe ? 'you' : readerFirstName(singleReader)} finished, by ${unit}`
+            : `Every book finished across selected readers, by ${unit}`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4">
+        {buckets.map((bucket) => (
+          <div
+            key={bucket.key}
+            className={cn('flex min-h-28 flex-col gap-2 rounded-lg border p-3', bucket.count === 0 && 'border-dashed')}
+          >
+            <div className="flex items-baseline justify-between text-sm">
+              <span className="font-medium">{bucket.label}</span>
+              <span className="tabular-nums text-muted-foreground">{bucket.count}</span>
+            </div>
+            {bucket.count > 0 ? (
+              <div className="flex flex-wrap gap-2.5">
+                {bucket.items.map(({ book, reader }) => (
+                  <BookLink
+                    key={`${reader.userId}:${book._id}`}
+                    bookId={book._id}
+                    userId={reader.isMe ? undefined : reader.userId}
+                    title={isSingle ? book.title : `${book.title} · ${readerFirstName(reader)}`}
+                    className="relative"
+                  >
+                    <BookCover book={book} className="w-10 transition-shadow hover:shadow-lg" />
+                    {!isSingle && (
+                      <UserAvatar
+                        user={reader}
+                        size="sm"
+                        className="absolute -right-1.5 -bottom-1.5 size-4 text-[8px] ring-1 ring-card"
+                      />
+                    )}
+                  </BookLink>
+                ))}
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">Nothing finished</span>
+            )}
+          </div>
+        ))}
       </CardContent>
     </Card>
   );

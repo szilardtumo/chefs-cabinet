@@ -64,7 +64,12 @@ function QuickAddRoute() {
   });
 
   const openBook = (bookId: Id<'books'>) =>
-    navigate({ to: '/books/$bookId', params: { bookId }, search: (prev) => prev, replace: true });
+    navigate({
+      to: '/books',
+      search: (prev) => ({ ...prev, book: bookId, bookOwner: undefined }),
+      state: { bookSheet: true },
+      replace: true,
+    });
 
   const { mutate: addBook, isPending: isAdding } = useMutation({
     mutationFn: useConvexAction(api.bookLookup.addBook),

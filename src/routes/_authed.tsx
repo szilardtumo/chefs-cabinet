@@ -4,6 +4,7 @@ import { useConvexMutation } from '@convex-dev/react-query';
 import { ClientOnly, createFileRoute, Outlet } from '@tanstack/react-router';
 import { useConvexAuth } from 'convex/react';
 import { useEffect } from 'react';
+import { z } from 'zod';
 import { AppBreadcrumb } from '@/components/app-breadcrumb';
 import { AppSidebar } from '@/components/app-sidebar';
 import { Separator } from '@/components/ui/separator';
@@ -12,8 +13,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { VoiceButton } from '@/components/voice-command/voice-button';
 import { VoiceCommandProvider } from '@/components/voice-command/voice-command-provider';
 import { VoiceHistory } from '@/components/voice-command/voice-history';
+import { BookSheet } from './_authed/books/-components/book-sheet';
 
 export const Route = createFileRoute('/_authed')({
+  // looseObject preserves search params managed outside TanStack Router (e.g. nuqs on `/ingredients`)
+  validateSearch: z.looseObject({
+    book: z.string().optional().catch(undefined),
+    bookOwner: z.string().optional().catch(undefined),
+  }),
   beforeLoad: ({ context }) => {
     if (!context.userId) {
       throw new Error('Not authenticated');
@@ -38,6 +45,7 @@ export const Route = createFileRoute('/_authed')({
 });
 
 function AuthedLayout() {
+  const { book, bookOwner } = Route.useSearch();
   const syncUser = useConvexMutation(api.users.sync);
   // Clerk hands Convex the token a moment after the page loads
   const { isAuthenticated } = useConvexAuth();
@@ -64,6 +72,7 @@ function AuthedLayout() {
           <main className="p-4 sm:p-8">
             <Outlet />
           </main>
+          <BookSheet bookId={book} bookOwner={bookOwner} />
         </SidebarInset>
       </SidebarProvider>
     </VoiceCommandProvider>
