@@ -326,7 +326,7 @@ function markdownSnippet(markdown: string) {
     .filter((line) => !/^\s*(?:```|~~~)/.test(line) && !/^\s*([-*_])(\s*\1){2,}\s*$/.test(line))
     .map((line) =>
       line
-        .replace(/^\s{0,3}(?:#{1,6}\s+|>\s*|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+\.\s+)/, '')
+        .replace(/^\s{0,3}(?:#{1,6}\s+|>\s*|[-*+]\s+\[[ xX]\]\s+|[-*+•]\s+|\d+\.\s+)/, '')
         .replace(/\*\*|__|~~|`/g, '')
         .replace(/(^|\s)[*_](?=\S)|(?<=\S)[*_](?=\s|$|[.,!?;:])/g, '$1')
         .trim(),

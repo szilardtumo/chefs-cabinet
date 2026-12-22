@@ -96,7 +96,12 @@ export function createTodoTools(env: ChatToolEnv) {
           .array(
             z.object({
               title: z.string().describe('Short, clear task title'),
-              notes: z.string().optional(),
+              notes: z
+                .string()
+                .optional()
+                .describe(
+                  'Optional Markdown notes (use standard `- ` bullets and indented `  - ` sub-bullets, never Unicode `•` bullets)',
+                ),
               listId: z.string().optional().describe('ID of an extra list from listTodoLists; omit for the main list'),
               scope: z.enum(['private', 'household']).optional().describe(scopeDescription),
               priority: z.enum(['low', 'medium', 'high']).optional(),
@@ -143,7 +148,13 @@ export function createTodoTools(env: ChatToolEnv) {
       inputSchema: z.object({
         todoId: z.string().describe('To-do ID from listTodos'),
         title: z.string().optional(),
-        notes: z.string().nullable().optional(),
+        notes: z
+          .string()
+          .nullable()
+          .optional()
+          .describe(
+            'Markdown notes (use standard `- ` bullets and indented `  - ` sub-bullets, never Unicode `•` bullets), or null to clear',
+          ),
         priority: z.enum(['low', 'medium', 'high']).nullable().optional(),
         plannedDate: z.string().nullable().optional().describe('yyyy-MM-dd or null to clear'),
         dueDate: z.string().nullable().optional().describe('yyyy-MM-dd or null to clear'),
