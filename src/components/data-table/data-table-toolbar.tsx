@@ -1,10 +1,8 @@
 'use client';
 
 import { type Column, type ReactTable, type RowData, Subscribe } from '@tanstack/react-table';
-import { cn } from 'cn';
 import { X } from 'lucide-react';
 import * as React from 'react';
-
 import { DataTableDateFilter } from '@/components/data-table/data-table-date-filter';
 import { DataTableFacetedFilter } from '@/components/data-table/data-table-faceted-filter';
 import { DataTableSliderFilter } from '@/components/data-table/data-table-slider-filter';
@@ -12,6 +10,7 @@ import { DataTableViewOptions } from '@/components/data-table/data-table-view-op
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { DataTableFeatures } from '@/lib/data-table-features';
+import { cn } from '@/lib/utils';
 
 interface DataTableToolbarProps<TData extends RowData> extends React.ComponentProps<'div'> {
   table: ReactTable<DataTableFeatures, TData, unknown>;

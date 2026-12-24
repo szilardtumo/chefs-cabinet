@@ -13,8 +13,7 @@ import { toastError } from '@/lib/toast';
 const ACTIVE_THREAD_STORAGE_KEY = 'chefs-cabinet:active-chat-thread';
 
 export type VoiceStatus =
-  | { type: 'idle' | 'working' | 'done' | 'failed' }
-  | { type: 'listening'; analyser: AnalyserNode };
+  { type: 'idle' | 'working' | 'done' | 'failed' } | { type: 'listening'; analyser: AnalyserNode };
 
 type ChatContextValue = {
   aiEnabled: boolean;

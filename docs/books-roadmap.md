@@ -5,6 +5,7 @@ Collected on 2026-10-04 while polishing the books feature. Reading progress hist
 ## Reading progress history
 
 **Built on 2026-10-06.** Differences from the plan below:
+
 - `readingEvents.getAll` returns all of a user's events instead of a `getRange`. It is a few events a day, and streaks need every event anyway.
 - The stats chart starts at the first logged reading in every tab, not only in "All", so the year the feature shipped doesn't open with months of zeros.
 - The book chart draws a monotone curve between reading days instead of a flat line with steps, so a gap between two reading days shows as a slope. The line starts on the start day at the page before the first logged reading (0 for a book started from the beginning), and reading days sit at midday so reading on the start day still comes after that start. After the last reading day, the line stays flat to today or the finish date. Its x axis labels only the first and last day.
@@ -19,13 +20,13 @@ Collected on 2026-10-04 while polishing the books feature. Reading progress hist
 
 A new `readingEvents` table with one row per progress change:
 
-| Field | Why |
-|---|---|
-| `userId`, `bookId` | Ownership and per-book history |
-| `pagesRead` | Absolute page after the update, for a per-book progress line |
-| `pagesDelta` | Pages added by this update. Negative after a correction. Needed because the page a book was on before the feature shipped is unknown, so deltas can't be computed from `pagesRead` alone |
-| `at` | Timestamp of the update |
-| `source` | `progress` (popover) or `finish` (finishing fills the remaining pages) |
+| Field              | Why                                                                                                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `userId`, `bookId` | Ownership and per-book history                                                                                                                                                           |
+| `pagesRead`        | Absolute page after the update, for a per-book progress line                                                                                                                             |
+| `pagesDelta`       | Pages added by this update. Negative after a correction. Needed because the page a book was on before the feature shipped is unknown, so deltas can't be computed from `pagesRead` alone |
+| `at`               | Timestamp of the update                                                                                                                                                                  |
+| `source`           | `progress` (popover) or `finish` (finishing fills the remaining pages)                                                                                                                   |
 
 Indexes: `by_user_and_at` for charts, `by_book_and_at` for a book's own history.
 
@@ -98,6 +99,7 @@ No migration is needed. The table is new, and removing `pagesRead` from `updateD
 **Open question:** does a borrowed or library book count as "have"? If it does, "Want to read" means "can read now" and the wish list means "need to get it".
 
 **Libristo, checked on 2026-10-05:**
+
 - Libristo has no public API.
 - Its search pages (`libristo.hu/hu/kereses?t=<ISBN>`) sit behind a Cloudflare challenge. A request from the server gets a 403, so the app can't read prices from the website.
 - The affiliate program runs through CJ (Commission Junction) and includes a product feed with prices. Using it needs an approved CJ publisher account. Then either the CJ product search API is queried per ISBN, or the feed is imported regularly. The catalog has over a million books, so querying per ISBN is the realistic option.
@@ -108,6 +110,7 @@ No migration is needed. The table is new, and removing `pagesRead` from `updateD
 **Goal:** see on each book how long it took to read, and for books in progress, how long ago you started.
 
 **No new data needed:** every book already has `startedAt` and `completedAt`, so both numbers are computed when the book is shown.
+
 - Finished books: days from `startedAt` to `completedAt`, e.g. "Read in 12 days". Count calendar days in local time and include both ends, so a book started and finished on the same day reads "1 day", not "0 days".
 - Books in progress: days from `startedAt` to today, e.g. "Started 5 days ago".
 - Cancelled books: days from `startedAt` to `cancelledAt`, e.g. "Stopped after 30 days", if worth showing.

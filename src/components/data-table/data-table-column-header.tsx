@@ -1,10 +1,8 @@
 'use client';
 
 import { type Column, type RowData, type SortDirection, type SortingState, Subscribe } from '@tanstack/react-table';
-import { cn } from 'cn';
 import { ChevronDown, ChevronsUpDown, ChevronUp, EyeOff } from 'lucide-react';
 import type * as React from 'react';
-
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -12,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { DataTableFeatures } from '@/lib/data-table-features';
+import { cn } from '@/lib/utils';
 
 interface DataTableColumnHeaderProps<TData extends RowData, TValue>
   extends React.ComponentProps<typeof DropdownMenuTrigger> {

@@ -28,6 +28,7 @@ React 19, TanStack Start and Router, Convex, Clerk, shadcn/ui, Tailwind CSS, Ver
 You need Node.js 20.19+, pnpm, a [Convex](https://convex.dev) project and a [Clerk](https://clerk.com) application.
 
 1. Install dependencies:
+
    ```bash
    pnpm install
    ```
@@ -35,14 +36,15 @@ You need Node.js 20.19+, pnpm, a [Convex](https://convex.dev) project and a [Cle
 3. In Clerk, create a JWT template named `convex`. To allow a user to use the AI features, set `aiEnabled` to `true` on their row in the `users` table in the Convex dashboard. The row appears after their first visit.
 4. Set these environment variables on your Convex deployment (`npx convex env set NAME value`):
 
-   | Variable | Used for |
-   |---|---|
-   | `CLERK_FRONTEND_API_URL` | Verifying Clerk tokens |
-   | `GEMINI_API_KEY` | Recipe import and AI edits |
-   | `UNSPLASH_ACCESS_KEY` | Cover photo search |
-   | `HARDCOVER_API_KEY` | Book search and ISBN lookup |
+   | Variable                 | Used for                    |
+   | ------------------------ | --------------------------- |
+   | `CLERK_FRONTEND_API_URL` | Verifying Clerk tokens      |
+   | `GEMINI_API_KEY`         | Recipe import and AI edits  |
+   | `UNSPLASH_ACCESS_KEY`    | Cover photo search          |
+   | `HARDCOVER_API_KEY`      | Book search and ISBN lookup |
 
 5. Start Convex and the dev server:
+
    ```bash
    pnpm dev
    ```

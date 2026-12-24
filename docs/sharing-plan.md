@@ -9,17 +9,17 @@ Drafted on 2026-12-08, reviewed and restructured the same day. Nothing here is b
 3. **Reading stays yours.** People you invite can see your shelf and progress, read-only. The household plays no part in it.
 4. **Recipes leave the household as copies.** A recipe goes to someone outside as a read-only link, and "Save a copy" puts it in their own library.
 
-| Data | Only you | Household | Outside the household |
-|---|---|---|---|
-| Ingredients and categories | No | Always | No |
-| Recipes, with their history | Yes | Yes, the default | The recipe as a read-only link with "Save a copy". Not its history |
-| A recipe import that is still running | Always | No | No |
-| Shopping items | Yes | Yes, the default | No |
-| To-dos on the main list | Yes, the default | Yes | No |
-| Extra to-do lists | Yes, the default | Yes, the whole list | No |
-| Books, progress and stats | Yes, until you share your reading | By invite, read-only | By invite, read-only |
-| Book notes, and books marked private | Always | No | No |
-| Your name and avatar | No | Always | The people you share reading with |
+| Data                                  | Only you                          | Household            | Outside the household                                              |
+| ------------------------------------- | --------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| Ingredients and categories            | No                                | Always               | No                                                                 |
+| Recipes, with their history           | Yes                               | Yes, the default     | The recipe as a read-only link with "Save a copy". Not its history |
+| A recipe import that is still running | Always                            | No                   | No                                                                 |
+| Shopping items                        | Yes                               | Yes, the default     | No                                                                 |
+| To-dos on the main list               | Yes, the default                  | Yes                  | No                                                                 |
+| Extra to-do lists                     | Yes, the default                  | Yes, the whole list  | No                                                                 |
+| Books, progress and stats             | Yes, until you share your reading | By invite, read-only | By invite, read-only                                               |
+| Book notes, and books marked private  | Always                            | No                   | No                                                                 |
+| Your name and avatar                  | No                                | Always               | The people you share reading with                                  |
 
 Whoever can see a private or household thing can also change it. Reading and recipe links are read-only for everyone but their owner. The defaults in the table are starting values that each user can change in the settings.
 
@@ -40,16 +40,16 @@ The ingredient id is why sharing is harder than adding a "shared with" field. A 
 
 Read from help pages and reviews, not tested by hand.
 
-| App | Model | What we take from it |
-|---|---|---|
-| AnyList | Recipe sharing is all or nothing. Two accounts get one common set of recipes and one meal plan, and any change syncs to both. The help page says to use it only with your household. Lists are shared one by one, so a gift list can stay private. A single recipe goes out by email as a copy. | The household, and copies for everyone else |
-| Mealie | Households inside a group share recipes and keep their own shopping lists and meal plans. | Recipes and shopping lists can have different sharing scopes |
-| Mela, Paprika | Mela shares a whole library over iCloud with no per-recipe permissions. Paprika households sign in to one account. | Nobody does live per-recipe sharing across separate libraries |
-| Bring! | Several shared lists, for a store, an occasion or a group of people. Invites go out as a link through any messenger. | Invite by link |
-| Shopping Share, OurList, Grocery Gadget | Privacy is per list. You share the main list and keep personal lists to yourself. Grocery Gadget adds a consolidated "All Lists" view. | A merged view is what makes separate scopes usable in the store |
-| Apple Reminders | Sharing is per list. Every participant can add, delete and complete. Reminders in a shared list can be assigned. The Today smart list collects due reminders from all lists. | No viewer role. One view across private and shared lists |
-| Todoist | Shared projects with assignees. The Today view has an assignee filter. | Assignment is how a merged view stays short |
-| StoryGraph | Buddy reads for up to eight people on one book. Each reader picks their own edition. | Compare progress in percent, not pages |
+| App                                     | Model                                                                                                                                                                                                                                                                                           | What we take from it                                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| AnyList                                 | Recipe sharing is all or nothing. Two accounts get one common set of recipes and one meal plan, and any change syncs to both. The help page says to use it only with your household. Lists are shared one by one, so a gift list can stay private. A single recipe goes out by email as a copy. | The household, and copies for everyone else                     |
+| Mealie                                  | Households inside a group share recipes and keep their own shopping lists and meal plans.                                                                                                                                                                                                       | Recipes and shopping lists can have different sharing scopes    |
+| Mela, Paprika                           | Mela shares a whole library over iCloud with no per-recipe permissions. Paprika households sign in to one account.                                                                                                                                                                              | Nobody does live per-recipe sharing across separate libraries   |
+| Bring!                                  | Several shared lists, for a store, an occasion or a group of people. Invites go out as a link through any messenger.                                                                                                                                                                            | Invite by link                                                  |
+| Shopping Share, OurList, Grocery Gadget | Privacy is per list. You share the main list and keep personal lists to yourself. Grocery Gadget adds a consolidated "All Lists" view.                                                                                                                                                          | A merged view is what makes separate scopes usable in the store |
+| Apple Reminders                         | Sharing is per list. Every participant can add, delete and complete. Reminders in a shared list can be assigned. The Today smart list collects due reminders from all lists.                                                                                                                    | No viewer role. One view across private and shared lists        |
+| Todoist                                 | Shared projects with assignees. The Today view has an assignee filter.                                                                                                                                                                                                                          | Assignment is how a merged view stays short                     |
+| StoryGraph                              | Buddy reads for up to eight people on one book. Each reader picks their own edition.                                                                                                                                                                                                            | Compare progress in percent, not pages                          |
 
 We follow these apps on the household, on copies for outsiders and on having no viewer role. We differ in one place. They keep privacy at the list level, and I found none that hides single items inside a shared list. Their lists are free text, so a second list costs them little. Our shopping list is tied to a category order and to one ingredient library, so we put the scope on the item and show one merged list.
 
@@ -108,12 +108,12 @@ Recipes, shopping items and to-dos share one set of rules. The sections after th
 
 Each user sets their own defaults on the settings page:
 
-| New thing | Default |
-|---|---|
-| Recipe | Household |
-| Shopping item | Household |
-| To-do on the main list | Private |
-| Extra to-do list | Private |
+| New thing              | Default   |
+| ---------------------- | --------- |
+| Recipe                 | Household |
+| Shopping item          | Household |
+| To-do on the main list | Private   |
+| Extra to-do list       | Private   |
 
 The defaults are per user, not per household. What you add by default depends on your habits, and a household default would need a rule for which one wins.
 
@@ -233,10 +233,10 @@ No notifications in this plan. Shared data updates live while the app is open, a
 
 Two fields decide the scope of a recipe, a to-do list and a to-do:
 
-| Field | Set on | Meaning |
-|---|---|---|
-| `userId` | Every row, as today | The member who added it. On a private row that is also the owner |
-| `householdId` | Household rows only | The household. A row without it is private |
+| Field         | Set on              | Meaning                                                          |
+| ------------- | ------------------- | ---------------------------------------------------------------- |
+| `userId`      | Every row, as today | The member who added it. On a private row that is also the owner |
+| `householdId` | Household rows only | The household. A row without it is private                       |
 
 "Share with household" sets `householdId`, and "Make private" clears it. `userId` never changes, so it gives the avatar on a household row and tells who may make it private.
 
@@ -301,19 +301,19 @@ readingShares: defineTable({
 
 ### Changed tables
 
-| Table | Change |
-|---|---|
-| `categories`, `ingredients` | `userId` becomes `householdId`, in the fields, the indexes and the search filter. Always shared, so no scope fields |
-| `recipes` | `householdId`. `shareToken`, set while a recipe link is on. Indexes `by_household` and `by_share_token`, and `by_user` gains `householdId` |
-| `recipeIngredients` | None |
-| `recipeHistories` | `editedBy` |
-| `recipeImports` | None. An import stays private to its `userId` |
-| `shoppingLists` | Removed, once the migration has moved its items |
-| `shoppingListItems` | `userId`, the member who added it, and `householdId`. `shoppingListId` goes once the migration has run. Indexes `by_user` and `by_household`, and `by_list` and `by_list_and_order` go |
-| `todoLists` | `householdId`. Index `by_household`, and `by_user` gains `householdId` |
-| `todos` | `householdId` and `completedBy`. Index `by_household_list_and_completedAt`, the twin of today's index, which gains `householdId`. A to-do in an extra list has the same `householdId` as its list, and changing the list's scope rewrites it |
-| `books` | `private` |
-| `readingEvents` | None |
+| Table                       | Change                                                                                                                                                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `categories`, `ingredients` | `userId` becomes `householdId`, in the fields, the indexes and the search filter. Always shared, so no scope fields                                                                                                                          |
+| `recipes`                   | `householdId`. `shareToken`, set while a recipe link is on. Indexes `by_household` and `by_share_token`, and `by_user` gains `householdId`                                                                                                   |
+| `recipeIngredients`         | None                                                                                                                                                                                                                                         |
+| `recipeHistories`           | `editedBy`                                                                                                                                                                                                                                   |
+| `recipeImports`             | None. An import stays private to its `userId`                                                                                                                                                                                                |
+| `shoppingLists`             | Removed, once the migration has moved its items                                                                                                                                                                                              |
+| `shoppingListItems`         | `userId`, the member who added it, and `householdId`. `shoppingListId` goes once the migration has run. Indexes `by_user` and `by_household`, and `by_list` and `by_list_and_order` go                                                       |
+| `todoLists`                 | `householdId`. Index `by_household`, and `by_user` gains `householdId`                                                                                                                                                                       |
+| `todos`                     | `householdId` and `completedBy`. Index `by_household_list_and_completedAt`, the twin of today's index, which gains `householdId`. A to-do in an extra list has the same `householdId` as its list, and changing the list's scope rewrites it |
+| `books`                     | `private`                                                                                                                                                                                                                                    |
+| `readingEvents`             | None                                                                                                                                                                                                                                         |
 
 ### What changes for existing data
 
@@ -333,13 +333,13 @@ Done for each user on their first visit:
 
 One MR per phase. Each leaves the app working and can be released on its own.
 
-| # | MR | Contents | What changes for the user | Needs |
-|---|---|---|---|---|
-| 1 | Recipe links | `shareToken`, the public read-only page, "Share" and "Stop sharing", "Save a copy" through the recipe form with name matching | A recipe can be sent as a link and kept by the recipient | Nothing |
-| 2 | Households | `users` and `households` tables, a solo household per user, the profile copied from Clerk, the ingredient and category migration, the settings page with the household section, invites, the library merge on join, leave and remove | Two people share one ingredient library. Recipes, shopping and to-dos are still private | Nothing |
-| 3 | Shared kitchen | Household recipes and shopping items, the mark, scope toggle and filter as shared components, "Make private", "edited by", the duplicate rules, the two join questions, default scopes, scope words in voice commands | Recipes and shopping items can be private or household | 2 |
-| 4 | Household to-dos | The merged main list, the scope of extra lists, "completed by", reusing the components from MR 3 | To-dos can be private or household | 3 |
-| 5 | Reading | Reading invites and the settings section, a person's shelf read-only, stats of several people side by side, private books, the "Friends" card with following, the weekly reading goal, "Add to my library" | Invited people can see your shelf | `users` from MR 2 |
+| #   | MR               | Contents                                                                                                                                                                                                                             | What changes for the user                                                               | Needs             |
+| --- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ----------------- |
+| 1   | Recipe links     | `shareToken`, the public read-only page, "Share" and "Stop sharing", "Save a copy" through the recipe form with name matching                                                                                                        | A recipe can be sent as a link and kept by the recipient                                | Nothing           |
+| 2   | Households       | `users` and `households` tables, a solo household per user, the profile copied from Clerk, the ingredient and category migration, the settings page with the household section, invites, the library merge on join, leave and remove | Two people share one ingredient library. Recipes, shopping and to-dos are still private | Nothing           |
+| 3   | Shared kitchen   | Household recipes and shopping items, the mark, scope toggle and filter as shared components, "Make private", "edited by", the duplicate rules, the two join questions, default scopes, scope words in voice commands                | Recipes and shopping items can be private or household                                  | 2                 |
+| 4   | Household to-dos | The merged main list, the scope of extra lists, "completed by", reusing the components from MR 3                                                                                                                                     | To-dos can be private or household                                                      | 3                 |
+| 5   | Reading          | Reading invites and the settings section, a person's shelf read-only, stats of several people side by side, private books, the "Friends" card with following, the weekly reading goal, "Add to my library"                           | Invited people can see your shelf                                                       | `users` from MR 2 |
 
 MR 2 is the riskiest, because its migration rewrites the ingredients and categories of every user. It works without household recipes because every existing recipe and shopping list is already a private row, so joining only has to merge the ingredient library.
 
@@ -365,22 +365,22 @@ Settled:
 
 Added in the review, to confirm:
 
-| Question | Proposed |
-|---|---|
-| Are the default scopes per user or per household? | Per user |
-| Who is asked about existing recipes and shopping items when a household forms? | Both people, with the same two questions |
-| Who can delete a household thing? | Every member. Only making it private is limited to the member who added it |
-| How does the owner leave? | By handing the household to another member first |
-| Do invite links work more than once? | No. Single use, seven days |
-| Does a recipe link page show who shared it? | No |
+| Question                                                                       | Proposed                                                                   |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Are the default scopes per user or per household?                              | Per user                                                                   |
+| Who is asked about existing recipes and shopping items when a household forms? | Both people, with the same two questions                                   |
+| Who can delete a household thing?                                              | Every member. Only making it private is limited to the member who added it |
+| How does the owner leave?                                                      | By handing the household to another member first                           |
+| Do invite links work more than once?                                           | No. Single use, seven days                                                 |
+| Does a recipe link page show who shared it?                                    | No                                                                         |
 
 Considered as cuts and kept, because none of them saves much:
 
-| Feature | What it costs |
-|---|---|
-| The filter on the recipes, shopping and to-do pages | One small component over rows the page has already loaded. No backend work |
-| Household extra to-do lists | The same scope fields and access check as every other household thing, plus the mark on the tab |
-| "Make private" on a household thing | The same mutation as "Share with household", run the other way |
+| Feature                                             | What it costs                                                                                   |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| The filter on the recipes, shopping and to-do pages | One small component over rows the page has already loaded. No backend work                      |
+| Household extra to-do lists                         | The same scope fields and access check as every other household thing, plus the mark on the tab |
+| "Make private" on a household thing                 | The same mutation as "Share with household", run the other way                                  |
 
 ## Sources
 

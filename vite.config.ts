@@ -11,19 +11,9 @@ export default defineConfig({
   },
   resolve: {
     tsconfigPaths: true,
+    alias: {
+      clsx: 'cn',
+    },
   },
-  plugins: [
-    tanstackStart(),
-    nitro({
-      rolldownConfig: {
-        // "use client" and "use no memo" mean nothing in the server bundle, and Rolldown warns once per file
-        onwarn(warning, warn) {
-          if (warning.code !== 'MODULE_LEVEL_DIRECTIVE') warn(warning);
-        },
-      },
-    }),
-    viteReact(),
-    babel({ presets: [reactCompilerPreset()] }),
-    tailwindcss(),
-  ],
+  plugins: [tanstackStart(), nitro(), viteReact(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
 });

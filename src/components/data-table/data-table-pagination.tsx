@@ -1,14 +1,13 @@
 'use client';
 
 import type { ReactTable, RowData } from '@tanstack/react-table';
-
-import { cn } from 'cn';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { getVisibleSelectedRows } from '@/lib/data-table-utils';
+import { cn } from '@/lib/utils';
 
 interface DataTablePaginationProps<TData extends RowData> extends React.ComponentProps<'div'> {
   table: ReactTable<DataTableFeatures, TData, unknown>;

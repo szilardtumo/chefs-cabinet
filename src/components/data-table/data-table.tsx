@@ -10,7 +10,6 @@ import {
   type RowData,
   Subscribe,
 } from '@tanstack/react-table';
-import { cn } from 'cn';
 import * as React from 'react';
 import { DataTablePagination } from '@/components/data-table/data-table-pagination';
 import { useDirection } from '@/components/ui/direction';
@@ -22,6 +21,7 @@ import {
   getColumnSizingStyle,
   getVisibleSelectedRows,
 } from '@/lib/data-table-utils';
+import { cn } from '@/lib/utils';
 
 interface DataTableProps<TData extends RowData> extends React.ComponentProps<'div'> {
   table: ReactTable<DataTableFeatures, TData, unknown>;

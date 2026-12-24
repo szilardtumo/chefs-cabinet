@@ -1,7 +1,6 @@
 'use client';
 
 import { Command as CommandPrimitive } from 'cmdk';
-import { cn } from 'cn';
 import { Check, ChevronDown } from 'lucide-react';
 import { Slot } from 'radix-ui';
 import { composeEventHandlers } from 'radix-ui/internal';
@@ -15,6 +14,7 @@ import {
   CommandSeparator,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 type FacetedSelectedValue<Multiple extends boolean> = Multiple extends true ? string[] : string;
 

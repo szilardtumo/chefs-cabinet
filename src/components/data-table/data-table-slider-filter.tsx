@@ -1,10 +1,8 @@
 'use client';
 
 import { type Column, type RowData, Subscribe } from '@tanstack/react-table';
-import { cn } from 'cn';
 import { PlusCircle, XCircle } from 'lucide-react';
 import * as React from 'react';
-
 import { Button } from '@/components/ui/button';
 import { useDirection } from '@/components/ui/direction';
 import { Input } from '@/components/ui/input';
@@ -13,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import type { DataTableFeatures } from '@/lib/data-table-features';
+import { cn } from '@/lib/utils';
 
 interface Range {
   min: number;

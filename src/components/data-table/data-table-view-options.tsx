@@ -1,10 +1,8 @@
 'use client';
 
 import { type ReactTable, type RowData, Subscribe } from '@tanstack/react-table';
-import { cn } from 'cn';
 import { Settings2 } from 'lucide-react';
 import * as React from 'react';
-
 import { Button } from '@/components/ui/button';
 import { useDirection } from '@/components/ui/direction';
 import {
@@ -19,6 +17,7 @@ import {
   FacetedTrigger,
 } from '@/components/ui/faceted';
 import type { DataTableFeatures } from '@/lib/data-table-features';
+import { cn } from '@/lib/utils';
 
 interface DataTableViewOptionsProps<TData extends RowData> extends React.ComponentProps<typeof FacetedContent> {
   table: ReactTable<DataTableFeatures, TData, unknown>;
