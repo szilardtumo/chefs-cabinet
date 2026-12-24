@@ -36,6 +36,7 @@ export function getRouter() {
     defaultErrorComponent: DefaultCatchBoundary,
     defaultNotFoundComponent: () => <NotFound />,
     context: { queryClient, convexQueryClient },
+    // biome-ignore lint/correctness/noComponentHookFactories: getRouter runs once per router instance and Wrap closes over its convexQueryClient
     Wrap: ({ children }) => <ConvexProvider client={convexQueryClient.convexClient}>{children}</ConvexProvider>,
     scrollRestoration: true,
   });
